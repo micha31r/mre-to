@@ -15,8 +15,9 @@ and `mre.to/` itself goes to michaelren.dev (changeable). Links are managed at
   the destination. `?code=` is the exception: it tags where a link was shared
   (e.g. `?code=poster`) and shows up as a source in the stats.
 - **Previews**: by default, iMessage, Slack and other apps follow the redirect
-  and show the destination's own preview. A link can override this with its own
-  title, description and image.
+  and show the destination's own preview. A link can override any of the title,
+  description and image (or hide the image); fields left blank keep the
+  destination's own, read from its page and cached for 6 hours.
 - **Password-protected links**: visitors enter a password before they're sent
   on. Neither the page nor the preview reveals the destination.
 - **Expiry**: after the set time, a link shows "This link has expired".
@@ -40,6 +41,8 @@ src/admin.js        admin page + JSON API (/admin/api/…)
 src/admin.html      the admin page (no framework, no build)
 src/store.js        links and stats in Redis
 src/analytics.js    click recording + optional GA4 Measurement Protocol
+src/meta.js         reads a destination's preview tags, for partial overrides
+public/admin/       admin page icons (same as michaelren.dev)
 ```
 
 It has no framework and no build step, and `@vercel/functions` is its only

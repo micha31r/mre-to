@@ -84,10 +84,13 @@ export async function buildLink(input, existing, { now, isTaken }) {
     else return { error: 'Enter a password, or turn off password protection.' };
   }
 
+  // Each preview field is optional: blank ones fall back to the destination's
+  // own preview. `noImage` shows no image at all.
   const p = input.preview ?? {};
-  const image = httpUrl(p.image, 'Preview image', false);
+  const noImage = Boolean(p.noImage);
+  const image = noImage ? { value: undefined } : httpUrl(p.image, 'Preview image', false);
   if (image.error) return { error: image.error };
-  const preview = { title: text(p.title, 200), description: text(p.description, 500), image: image.value };
+  const preview = { title: text(p.title, 200), description: text(p.description, 500), image: image.value, noImage: noImage || undefined };
   const hasPreview = Object.values(preview).some(Boolean);
 
   const link = {

@@ -5,6 +5,7 @@ import { isBot } from './bots.js';
 import { verifyPassword } from './crypto.js';
 import { clientIp, html, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, MAX_SLUG_LENGTH, normalizeSlug } from './links.js';
+import { destinationMeta, mergePreview } from './meta.js';
 import { errorPage, expiredPage, notFoundPage, previewPage, unlockPage } from './pages.js';
 import { getLink, underRateLimit } from './store.js';
 
@@ -52,14 +53,18 @@ export async function handleVisit(request, url, path, ctx) {
 
   if (link.passwordHash) {
     if (method === 'POST') return unlock(link, visit);
-    if (bot) return html(previewPage({ preview: link.preview, shortUrl, target: null }));
+    // Only the link's own fields: reading the destination would leak it.
+    if (bot) return html(previewPage({ preview: mergePreview(link.preview), shortUrl, target: null }));
     return html(unlockPage());
   }
   if (method === 'POST') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
 
   // Crawlers follow the redirect and pick up the destination's own preview,
-  // unless this link overrides it.
-  if (bot && link.preview) return html(previewPage({ preview: link.preview, shortUrl, target }));
+  // unless this link overrides some of it; then the rest comes from the destination.
+  if (bot && link.preview) {
+    const preview = mergePreview(link.preview, await destinationMeta(link.url, ctx));
+    return html(previewPage({ preview, shortUrl, target }));
+  }
 
   const response = redirect(target);
   if (!bot && method === 'GET' && ctx.redis) trackClick({ ...visit, response });

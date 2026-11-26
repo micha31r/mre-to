@@ -5,6 +5,7 @@ import { adminConfigured, checkPassword, clearSessionCookie, hasSession, session
 import { clientIp, html, isHttps, json, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, buildLink, normalizeSlug, publicLink } from './links.js';
 import { createLink, deleteLink, getLink, getStats, listLinks, underRateLimit, updateLink } from './store.js';
+import { destinationMeta } from './meta.js';
 import { matchTotp } from './totp.js';
 
 let adminPage;
@@ -52,7 +53,7 @@ export async function handleAdmin(request, url, path, ctx) {
     if (method !== 'GET' && method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     // The page holds no data; it signs in and loads everything through the API.
     return html(adminHtml(), 200, {
-      'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+      'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
       'X-Frame-Options': 'DENY',
       'Referrer-Policy': 'no-referrer',
     });
@@ -92,6 +93,18 @@ export async function handleAdmin(request, url, path, ctx) {
   if (!(await hasSession(request, env, ctx.now()))) return json({ error: 'Signed out.', totp: Boolean(env.ADMIN_TOTP_SECRET) }, 401);
 
   if (route === 'session' && method === 'GET') return json({ ok: true, origin: ctx.origin });
+
+  // The destination's own preview, for the editor's preview card.
+  if (route === 'meta' && method === 'GET') {
+    let target;
+    try {
+      target = new URL(url.searchParams.get('url') ?? '');
+    } catch {
+      return json({ error: 'Invalid URL.' }, 400);
+    }
+    if (target.protocol !== 'https:' && target.protocol !== 'http:') return json({ error: 'Invalid URL.' }, 400);
+    return json({ meta: await destinationMeta(target.toString(), ctx) });
+  }
 
   if (route === 'links') {
     if (method === 'GET') {
