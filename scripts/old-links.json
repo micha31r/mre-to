@@ -1,0 +1,14 @@
+[
+  { "slug": "", "url": "https://michaelren.dev/", "note": "Portfolio" },
+  { "slug": "in", "url": "https://www.linkedin.com/in/m-ren/", "note": "LinkedIn" },
+  { "slug": "git", "url": "https://github.com/micha31r", "note": "GitHub" },
+  { "slug": "resume", "url": "https://drive.google.com/file/d/1ZnHZM0Kxf2L7diBvg00FchYVmwtvYz9k/view?usp=sharing", "note": "Resume" },
+  { "slug": "sound", "url": "https://devpost.com/software/surroundsound-ydkz0b", "note": "Hackathon: SurroundSound" },
+  { "slug": "inbound", "url": "https://devpost.com/software/in-bound", "note": "Hackathon: In-Bound" },
+  { "slug": "club", "url": "https://www.dscubed.org.au/", "note": "Club: DSCubed website" },
+  { "slug": "study", "url": "https://study.dscubed.org.au/", "note": "Club: Study Together" },
+  { "slug": "firstyear", "url": "https://cissa.org.au/first-year-guide", "note": "Club: CISSA First Year Guide" },
+  { "slug": "ark", "url": "https://arkquest.org.nz/", "note": "Client: Ark Quest Trust" },
+  { "slug": "epm", "url": "https://evanspropertymanagement.co.nz/", "note": "Client: Evans Property Management" },
+  { "slug": "portfolio-2024", "url": "https://portfolio-peach-ten-90.vercel.app/", "note": "Archived: old portfolio" }
+]

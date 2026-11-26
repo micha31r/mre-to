@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8'/%3E%3Cpath d='M11 18l-2 2a3.5 3.5 0 01-5-5l3-3a3.5 3.5 0 015 0M21 14l2-2a3.5 3.5 0 015 5l-3 3a3.5 3.5 0 01-5 0M13 19l6-6' stroke='%23fff' stroke-width='2.4' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<title>mre.to admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  :root {
+    color-scheme: light dark;
+    --bg: #fff; --surface: #f6f6f6; --fg: #000; --muted: #6b6b6b; --line: #e2e2e2; --strong-line: #c9c9c9;
+    --accent: #000; --on-accent: #fff; --danger: #c62828; --ok: #2e7d32; --warn: #a15c00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e0e0e; --surface: #181818; --fg: #f2f2f2; --muted: #9a9a9a; --line: #2a2a2a; --strong-line: #3d3d3d;
+      --accent: #f2f2f2; --on-accent: #0e0e0e; --danger: #ef8b8b; --ok: #81c784; --warn: #ffb74d;
+    }
+  }
+  html, body { margin: 0; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+    font-size: 16px; line-height: 1.45; -webkit-font-smoothing: antialiased;
+  }
+  [hidden] { display: none !important; }
+  button, input, textarea { font: inherit; color: inherit; }
+  a { color: inherit; }
+
+  .btn { border: 0; border-radius: 10px; padding: 10px 16px; background: var(--accent); color: var(--on-accent); cursor: pointer; font-weight: 500; white-space: nowrap; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btn.quiet { background: transparent; color: var(--fg); border: 1px solid var(--strong-line); }
+  .btn.danger { background: transparent; color: var(--danger); padding-left: 0; padding-right: 0; }
+  .link-btn { border: 0; background: none; padding: 0; color: var(--muted); cursor: pointer; }
+  .link-btn:hover { color: var(--fg); }
+
+  input[type=text], input[type=url], input[type=password], input[type=search], input[type=datetime-local], textarea {
+    width: 100%; border: 1px solid var(--strong-line); border-radius: 10px; padding: 10px 12px; background: var(--bg);
+  }
+  textarea { resize: vertical; min-height: 64px; }
+  input:focus-visible, textarea:focus-visible, button:focus-visible { outline: 2px solid var(--fg); outline-offset: 1px; }
+
+  /* Sign in */
+  #login { min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+  #login form { width: 100%; max-width: 320px; display: flex; flex-direction: column; gap: 12px; }
+  #login h1 { font-size: 24px; font-weight: 500; margin: 0 0 8px; text-align: center; }
+
+  /* App */
+  #app { max-width: 880px; margin: 0 auto; padding: 24px 16px 64px; }
+  header { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+  header h1 { font-size: 22px; font-weight: 600; margin: 0; margin-right: auto; letter-spacing: -0.01em; }
+  #search { margin-bottom: 12px; }
+  .summary { color: var(--muted); font-size: 14px; margin: 0 0 8px; }
+
+  #list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+  #list li { border-bottom: 1px solid var(--line); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 14px 4px; cursor: pointer; }
+  .row:hover { background: var(--surface); }
+  .row-main { flex: 1; min-width: 0; }
+  .row-slug { font-weight: 600; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .row-dest, .row-note { color: var(--muted); font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row-note { font-style: italic; }
+  .row-clicks { text-align: right; font-variant-numeric: tabular-nums; min-width: 4.5em; }
+  .row-clicks small { display: block; color: var(--muted); font-size: 12px; }
+  .badge { font-size: 11px; font-weight: 500; letter-spacing: .02em; text-transform: uppercase; border: 1px solid var(--strong-line); color: var(--muted); border-radius: 999px; padding: 1px 7px; }
+  .badge.expired { color: var(--danger); border-color: currentColor; }
+  .copy { flex-shrink: 0; }
+  .empty { color: var(--muted); padding: 32px 0; text-align: center; }
+
+  /* Editor */
+  dialog { width: min(640px, 100vw - 32px); max-height: calc(100dvh - 32px); border: 1px solid var(--line); border-radius: 16px; padding: 0; background: var(--bg); color: var(--fg); }
+  dialog::backdrop { background: rgb(0 0 0 / .35); }
+  dialog form { padding: 20px; display: flex; flex-direction: column; gap: 16px; }
+  dialog h2 { margin: 0; font-size: 18px; font-weight: 600; }
+  label, .label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+  .hint { color: var(--muted); font-size: 13px; margin: 6px 0 0; }
+  .slug-field { display: flex; align-items: center; border: 1px solid var(--strong-line); border-radius: 10px; overflow: hidden; }
+  .slug-field span { padding: 10px 0 10px 12px; color: var(--muted); }
+  .slug-field input { border: 0; padding-left: 2px; border-radius: 0; }
+  .slug-field:focus-within { outline: 2px solid var(--fg); outline-offset: 1px; }
+  .slug-field input:focus-visible { outline: none; }
+  .inline { display: flex; gap: 8px; align-items: center; }
+  .inline input { flex: 1; min-width: 0; }
+  .check { display: flex; gap: 8px; align-items: center; font-weight: 500; font-size: 14px; }
+  .check input { width: 18px; height: 18px; margin: 0; accent-color: var(--fg); }
+  details { border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  details summary { cursor: pointer; font-weight: 500; font-size: 14px; }
+  details[open] summary { margin-bottom: 12px; }
+  details .stack { display: flex; flex-direction: column; gap: 12px; }
+  .actions { display: flex; gap: 8px; align-items: center; padding-top: 4px; }
+  .actions .spacer { flex: 1; }
+  .error { color: var(--danger); font-size: 14px; margin: 0; }
+
+  /* Stats */
+  .stats { border-top: 1px solid var(--line); padding-top: 16px; display: flex; flex-direction: column; gap: 16px; }
+  .totals { display: flex; gap: 24px; flex-wrap: wrap; }
+  .totals div strong { display: block; font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .totals div span { color: var(--muted); font-size: 13px; }
+  .chart { display: flex; align-items: flex-end; gap: 2px; height: 72px; }
+  .chart div { flex: 1; background: var(--fg); border-radius: 2px 2px 0 0; min-height: 1px; opacity: .85; }
+  .chart div.zero { background: var(--line); opacity: 1; }
+  .chart-axis { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-top: 4px; }
+  .breakdowns { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px; }
+  .breakdowns h3 { font-size: 13px; font-weight: 500; color: var(--muted); margin: 0 0 6px; }
+  .breakdowns ol { list-style: none; margin: 0; padding: 0; font-size: 14px; }
+  .breakdowns li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; }
+  .breakdowns li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .breakdowns li span:last-child { font-variant-numeric: tabular-nums; color: var(--muted); }
+
+  #toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--accent); color: var(--on-accent); padding: 8px 14px; border-radius: 10px; font-size: 14px; pointer-events: none; }
+
+  @media (max-width: 560px) {
+    .row { gap: 8px; }
+    .copy { display: none; }
+    header .btn.quiet { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<section id="login" hidden>
+  <form id="login-form">
+    <h1>mre.to</h1>
+    <input type="password" id="login-password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+    <p class="error" id="login-error" role="alert" hidden></p>
+    <button class="btn" type="submit">Sign in</button>
+  </form>
+</section>
+
+<section id="app" hidden>
+  <header>
+    <h1>mre.to</h1>
+    <button class="btn quiet" id="refresh" type="button">Refresh</button>
+    <button class="btn" id="new" type="button">New link</button>
+  </header>
+  <input type="search" id="search" placeholder="Search links" aria-label="Search links">
+  <p class="summary" id="summary"></p>
+  <ul id="list"></ul>
+  <p style="margin-top:24px"><button class="link-btn" id="logout" type="button">Sign out</button></p>
+</section>
+
+<dialog id="editor">
+  <form id="editor-form" method="dialog" novalidate>
+    <h2 id="editor-title">New link</h2>
+
+    <div>
+      <label for="f-slug">Short link</label>
+      <div class="slug-field"><span id="f-prefix">mre.to/</span><input type="text" id="f-slug" placeholder="leave blank for a random one" autocapitalize="off" autocomplete="off" spellcheck="false"></div>
+      <p class="hint" id="slug-hint" hidden>This is where mre.to itself sends visitors.</p>
+    </div>
+
+    <div>
+      <label for="f-url">Destination</label>
+      <input type="url" id="f-url" placeholder="https://" required autocapitalize="off" spellcheck="false">
+    </div>
+
+    <div>
+      <label for="f-note">Note <span class="hint">(only you see this)</span></label>
+      <input type="text" id="f-note" maxlength="200">
+    </div>
+
+    <div>
+      <label for="f-expires">Expires</label>
+      <div class="inline">
+        <input type="datetime-local" id="f-expires">
+        <button class="btn quiet" type="button" id="clear-expiry">Never</button>
+      </div>
+    </div>
+
+    <div>
+      <label class="check"><input type="checkbox" id="f-protected"> Password protect</label>
+      <div id="password-wrap" hidden style="margin-top:8px">
+        <input type="password" id="f-password" autocomplete="new-password" aria-label="Link password">
+        <p class="hint">Visitors enter this before they're sent on.</p>
+      </div>
+    </div>
+
+    <details id="preview-details">
+      <summary>Custom preview</summary>
+      <div class="stack">
+        <p class="hint" style="margin:0">Leave these empty to show the destination's own preview in iMessage, Slack and other apps. Fill them in to show this instead.</p>
+        <div><label for="f-title">Title</label><input type="text" id="f-title" maxlength="200"></div>
+        <div><label for="f-description">Description</label><textarea id="f-description" maxlength="500"></textarea></div>
+        <div><label for="f-image">Image URL</label><input type="url" id="f-image" placeholder="https://" autocapitalize="off" spellcheck="false"></div>
+      </div>
+    </details>
+
+    <p class="error" id="editor-error" role="alert" hidden></p>
+
+    <div class="actions">
+      <button class="btn danger" type="button" id="delete" hidden>Delete</button>
+      <span class="spacer"></span>
+      <button class="btn quiet" type="button" id="cancel">Cancel</button>
+      <button class="btn" type="submit" id="save">Save</button>
+    </div>
+
+    <div class="stats" id="stats" hidden></div>
+  </form>
+</dialog>
+
+<div id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { links: [], origin: location.origin, editing: null };
+  const host = () => state.origin.replace(/^https?:\/\//, '');
+  const shortUrl = (slug) => `${state.origin}/${slug}`;
+
+  // Builds DOM with textContent only, so no link data is ever parsed as HTML.
+  function h(tag, props = {}, ...children) {
+    const el = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v !== undefined && v !== false) el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const c of children.flat()) if (c !== null && c !== undefined && c !== false) el.append(c instanceof Node ? c : String(c));
+    return el;
+  }
+
+  async function api(path, { method = 'GET', body } = {}) {
+    const res = await fetch(`/admin/api/${path}`, {
+      method,
+      headers: body ? { 'Content-Type': 'application/json' } : {},
+      body: body ? JSON.stringify(body) : undefined,
+      credentials: 'same-origin',
+    });
+    const data = await res.json().catch(() => ({}));
+    if (res.status === 401 && path !== 'login') {
+      showLogin();
+      throw new Error('Signed out.');
+    }
+    if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
+    return data;
+  }
+
+  let toastTimer;
+  function toast(message) {
+    const t = $('toast');
+    t.textContent = message;
+    t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => (t.hidden = true), 1600);
+  }
+
+  async function copy(slug) {
+    try {
+      await navigator.clipboard.writeText(shortUrl(slug));
+      toast('Copied');
+    } catch {
+      toast(shortUrl(slug));
+    }
+  }
+
+  const relTime = new Intl.RelativeTimeFormat(undefined, { numeric: 'auto' });
+  function ago(ms) {
+    const s = (ms - Date.now()) / 1000;
+    for (const [unit, size] of [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60]]) {
+      if (Math.abs(s) >= size) return relTime.format(Math.round(s / size), unit);
+    }
+    return 'just now';
+  }
+  const fmtDate = (ms) => new Date(ms).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+  const countryName = (() => {
+    try {
+      const names = new Intl.DisplayNames(undefined, { type: 'region' });
+      return (code) => (code === '??' ? 'Unknown' : names.of(code) || code);
+    } catch {
+      return (code) => code;
+    }
+  })();
+
+  /* ---------- Sign in ---------- */
+
+  function showLogin() {
+    $('app').hidden = true;
+    $('login').hidden = false;
+    if ($('editor').open) $('editor').close();
+    $('login-password').focus();
+  }
+
+  $('login-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const error = $('login-error');
+    error.hidden = true;
+    try {
+      await api('login', { method: 'POST', body: { password: $('login-password').value } });
+      $('login-password').value = '';
+      await showApp();
+    } catch (err) {
+      error.textContent = err.message;
+      error.hidden = false;
+    }
+  });
+
+  $('logout').addEventListener('click', async () => {
+    await api('logout', { method: 'POST' }).catch(() => {});
+    showLogin();
+  });
+
+  /* ---------- List ---------- */
+
+  async function showApp() {
+    $('login').hidden = true;
+    $('app').hidden = false;
+    await load();
+  }
+
+  async function load() {
+    const data = await api('links');
+    state.links = data.links;
+    state.origin = data.origin || state.origin;
+    $('f-prefix').textContent = `${host()}/`;
+    render();
+  }
+
+  function render() {
+    const q = $('search').value.trim().toLowerCase();
+    // The home link (empty slug) always comes first.
+    const items = [...state.links].sort((a, b) => (a.link.slug === '' ? -1 : b.link.slug === '' ? 1 : 0));
+    const shown = items.filter(({ link }) => !q || [link.slug, link.url, link.note].some((v) => (v || '').toLowerCase().includes(q)));
+    const totalClicks = state.links.reduce((n, item) => n + item.clicks, 0);
+    const count = state.links.filter((i) => i.link.slug !== '').length;
+    $('summary').textContent = `${count} link${count === 1 ? '' : 's'} · ${totalClicks.toLocaleString()} click${totalClicks === 1 ? '' : 's'}`;
+
+    const list = $('list');
+    list.replaceChildren(
+      ...shown.map(({ link, clicks, lastClick }) => {
+        const expired = link.expiresAt && link.expiresAt <= Date.now();
+        return h('li', {},
+          h('div', { class: 'row', role: 'button', tabindex: '0', onclick: () => openEditor(link.slug), onkeydown: (e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), openEditor(link.slug)) },
+            h('div', { class: 'row-main' },
+              h('div', { class: 'row-slug' },
+                `${host()}/${link.slug}`,
+                link.slug === '' && h('span', { class: 'badge' }, 'home'),
+                link.protected && h('span', { class: 'badge' }, 'password'),
+                link.preview && h('span', { class: 'badge' }, 'preview'),
+                link.expiresAt && h('span', { class: `badge${expired ? ' expired' : ''}`, title: fmtDate(link.expiresAt) }, expired ? 'expired' : `expires ${ago(link.expiresAt)}`),
+              ),
+              h('div', { class: 'row-dest', title: link.url }, link.url),
+              link.note && h('div', { class: 'row-note' }, link.note),
+            ),
+            h('div', { class: 'row-clicks', title: lastClick ? `Last click ${fmtDate(lastClick)}` : 'No clicks yet' },
+              clicks.toLocaleString(), h('small', {}, clicks === 1 ? 'click' : 'clicks'),
+            ),
+            h('button', { class: 'btn quiet copy', type: 'button', onclick: (e) => (e.stopPropagation(), copy(link.slug)) }, 'Copy'),
+          ),
+        );
+      }),
+    );
+    if (shown.length === 0) list.append(h('li', { class: 'empty' }, q ? 'No links match.' : 'No links yet.'));
+  }
+
+  $('search').addEventListener('input', render);
+  $('refresh').addEventListener('click', () => load().then(() => toast('Up to date')).catch((e) => toast(e.message)));
+  $('new').addEventListener('click', () => openEditor(null));
+
+  /* ---------- Editor ---------- */
+
+  const toLocalInput = (ms) => {
+    const d = new Date(ms);
+    return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  };
+
+  function setError(message) {
+    $('editor-error').textContent = message || '';
+    $('editor-error').hidden = !message;
+  }
+
+  function syncPassword() {
+    $('password-wrap').hidden = !$('f-protected').checked;
+  }
+
+  async function openEditor(slug) {
+    const isNew = slug === null;
+    const item = isNew ? null : state.links.find((i) => i.link.slug === slug);
+    const link = item?.link || {};
+    const isRoot = slug === '';
+    state.editing = isNew ? null : link;
+
+    $('editor-title').textContent = isNew ? 'New link' : isRoot ? 'Home page' : `${host()}/${slug}`;
+    $('f-slug').value = link.slug || '';
+    $('f-slug').disabled = isRoot;
+    $('f-slug').placeholder = isRoot ? '' : isNew ? 'leave blank for a random one' : '';
+    $('slug-hint').hidden = !isRoot;
+    $('f-url').value = link.url || '';
+    $('f-note').value = link.note || '';
+    $('f-expires').value = link.expiresAt ? toLocalInput(link.expiresAt) : '';
+    $('f-protected').checked = Boolean(link.protected);
+    $('f-password').value = '';
+    $('f-password').placeholder = link.protected ? 'Leave blank to keep the current password' : 'Password';
+    syncPassword();
+    $('f-title').value = link.preview?.title || '';
+    $('f-description').value = link.preview?.description || '';
+    $('f-image').value = link.preview?.image || '';
+    $('preview-details').open = Boolean(link.preview);
+    $('delete').hidden = isNew || (isRoot && link.isDefault);
+    $('delete').textContent = isRoot ? 'Reset to default' : 'Delete';
+    $('stats').hidden = true;
+    setError('');
+    $('editor').showModal();
+    (isNew ? $('f-slug') : $('f-url')).focus();
+
+    if (!isNew) {
+      try {
+        const data = await api(`link?slug=${encodeURIComponent(slug)}`);
+        if (state.editing === link) renderStats(data.stats);
+      } catch {
+        // Stats are a nice-to-have; the form still works without them.
+      }
+    }
+  }
+
+  function closeEditor() {
+    $('editor').close();
+    state.editing = null;
+  }
+
+  $('f-protected').addEventListener('change', () => {
+    syncPassword();
+    if ($('f-protected').checked) $('f-password').focus();
+  });
+  $('clear-expiry').addEventListener('click', () => ($('f-expires').value = ''));
+  $('cancel').addEventListener('click', closeEditor);
+
+  $('editor-form').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    setError('');
+    const expires = $('f-expires').value;
+    const body = {
+      slug: $('f-slug').value,
+      url: $('f-url').value,
+      note: $('f-note').value,
+      expiresAt: expires ? new Date(expires).getTime() : null,
+      protected: $('f-protected').checked,
+      password: $('f-password').value,
+      preview: { title: $('f-title').value, description: $('f-description').value, image: $('f-image').value },
+    };
+    const save = $('save');
+    save.disabled = true;
+    try {
+      const editing = state.editing;
+      const { link } = editing
+        ? await api(`link?slug=${encodeURIComponent(editing.slug)}`, { method: 'PUT', body })
+        : await api('links', { method: 'POST', body });
+      closeEditor();
+      await load();
+      if (!editing) {
+        await copy(link.slug);
+        toast(`Created ${host()}/${link.slug} · copied`);
+      } else {
+        toast('Saved');
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      save.disabled = false;
+    }
+  });
+
+  $('delete').addEventListener('click', async () => {
+    const link = state.editing;
+    if (!link) return;
+    const isRoot = link.slug === '';
+    const question = isRoot ? 'Reset the home page to the default destination?' : `Delete ${host()}/${link.slug} and its stats? This can't be undone.`;
+    if (!confirm(question)) return;
+    try {
+      await api(`link?slug=${encodeURIComponent(link.slug)}`, { method: 'DELETE' });
+      closeEditor();
+      await load();
+      toast(isRoot ? 'Reset' : 'Deleted');
+    } catch (err) {
+      setError(err.message);
+    }
+  });
+
+  /* ---------- Stats ---------- */
+
+  function dayKey(date) {
+    return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  }
+
+  function top(obj, label = (k) => k, limit = 8) {
+    const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]).slice(0, limit);
+    if (entries.length === 0) return h('ol', {}, h('li', {}, h('span', {}, '—')));
+    return h('ol', {}, entries.map(([k, v]) => h('li', {}, h('span', { title: label(k) }, label(k)), h('span', {}, v.toLocaleString()))));
+  }
+
+  function renderStats(stats) {
+    const days = [];
+    const today = new Date();
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() - i);
+      days.push({ date: d, count: stats.daily[dayKey(d)] || 0 });
+    }
+    const max = Math.max(1, ...days.map((d) => d.count));
+    const last30 = days.reduce((n, d) => n + d.count, 0);
+    const short = (d) => d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+
+    const el = $('stats');
+    el.replaceChildren(
+      h('div', { class: 'totals' },
+        h('div', {}, h('strong', {}, stats.total.toLocaleString()), h('span', {}, 'total clicks')),
+        h('div', {}, h('strong', {}, last30.toLocaleString()), h('span', {}, 'last 30 days')),
+        h('div', {}, h('strong', {}, stats.lastClick ? ago(stats.lastClick) : '—'), h('span', {}, 'last click')),
+      ),
+      h('div', {},
+        h('div', { class: 'chart', role: 'img', 'aria-label': `Clicks per day for the last 30 days, ${last30} in total` },
+          days.map((d) => h('div', { class: d.count ? '' : 'zero', style: `height:${(d.count / max) * 100}%`, title: `${short(d.date)}: ${d.count}` })),
+        ),
+        h('div', { class: 'chart-axis' }, h('span', {}, short(days[0].date)), h('span', {}, 'Today')),
+      ),
+      h('div', { class: 'breakdowns' },
+        h('div', {}, h('h3', {}, 'Referrers'), top(stats.referrers, (k) => (k === 'direct' ? 'Direct / app' : k))),
+        h('div', {}, h('h3', {}, 'Countries'), top(stats.countries, countryName)),
+        h('div', {}, h('h3', {}, 'Sources (?code=)'), top(stats.sources)),
+      ),
+    );
+    el.hidden = false;
+  }
+
+  /* ---------- Start ---------- */
+
+  api('session')
+    .then((data) => {
+      state.origin = data.origin || state.origin;
+      return showApp();
+    })
+    .catch(showLogin);
+})();
+</script>
+</body>
+</html>

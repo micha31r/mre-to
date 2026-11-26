@@ -1,0 +1,109 @@
+// Slug rules and validation of links coming from the admin page.
+
+import { hashPassword, randomSlug } from './crypto.js';
+
+export const DEFAULT_ROOT_URL = 'https://michaelren.dev/';
+export const MAX_SLUG_LENGTH = 100;
+
+// Slugs are case-insensitive, and leading or trailing slashes are ignored.
+export function normalizeSlug(slug) {
+  return String(slug ?? '').trim().replace(/^\/+|\/+$/g, '').toLowerCase();
+}
+
+// Each "/"-separated part starts with a letter or digit, then letters, digits, - _ . ~
+const SEGMENT = /^[a-z0-9][a-z0-9._~-]*$/;
+
+// Paths the app or the static output owns, so they can never be short links.
+export function isReservedSlug(slug) {
+  return slug.split('/')[0] === 'admin' || slug === 'robots.txt';
+}
+
+export function slugError(slug) {
+  if (slug.length > MAX_SLUG_LENGTH) return `Slugs can be at most ${MAX_SLUG_LENGTH} characters.`;
+  if (!slug.split('/').every((part) => SEGMENT.test(part))) {
+    return 'Use letters, numbers, and - _ . ~ in a slug, with / between parts.';
+  }
+  if (isReservedSlug(slug)) return `"${slug}" is reserved.`;
+  return null;
+}
+
+function httpUrl(value, label, required) {
+  const s = String(value ?? '').trim();
+  if (!s) return required ? { error: `${label} is required.` } : { value: undefined };
+  if (s.length > 2048) return { error: `${label} is too long.` };
+  let url;
+  try {
+    url = new URL(s);
+  } catch {
+    return { error: `${label} isn't a valid URL.` };
+  }
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return { error: `${label} must start with http:// or https://.` };
+  return { value: s };
+}
+
+function text(value, max) {
+  const s = String(value ?? '').trim();
+  return s ? s.slice(0, max) : undefined;
+}
+
+function parseExpiry(value) {
+  if (value === null || value === undefined || value === '') return { value: undefined };
+  const ms = typeof value === 'number' ? value : Date.parse(value);
+  if (!Number.isFinite(ms)) return { error: "Expiry isn't a valid date." };
+  return { value: ms };
+}
+
+// Turns the admin form's JSON into a stored link. `existing` is the link being
+// edited (or null when creating). `isTaken` checks whether a random slug is free.
+export async function buildLink(input, existing, { now, isTaken }) {
+  const url = httpUrl(input.url, 'Destination', true);
+  if (url.error) return { error: url.error };
+
+  let slug;
+  if (existing && existing.slug === '') {
+    slug = ''; // the root link can't be renamed
+  } else {
+    slug = normalizeSlug(input.slug);
+    if (!slug) {
+      if (existing) return { error: 'Slug is required.' };
+      do slug = randomSlug();
+      while (await isTaken(slug));
+    }
+    const err = slugError(slug);
+    if (err) return { error: err };
+  }
+
+  const expiry = parseExpiry(input.expiresAt);
+  if (expiry.error) return { error: expiry.error };
+
+  let passwordHash;
+  if (input.protected) {
+    const password = String(input.password ?? '');
+    if (password) passwordHash = await hashPassword(password.slice(0, 200));
+    else if (existing?.passwordHash) passwordHash = existing.passwordHash;
+    else return { error: 'Enter a password, or turn off password protection.' };
+  }
+
+  const p = input.preview ?? {};
+  const image = httpUrl(p.image, 'Preview image', false);
+  if (image.error) return { error: image.error };
+  const preview = { title: text(p.title, 200), description: text(p.description, 500), image: image.value };
+  const hasPreview = Object.values(preview).some(Boolean);
+
+  const link = {
+    slug,
+    url: url.value,
+    note: text(input.note, 200),
+    expiresAt: expiry.value,
+    passwordHash,
+    preview: hasPreview ? preview : undefined,
+    createdAt: existing?.createdAt ?? now,
+    updatedAt: now,
+  };
+  return { link: JSON.parse(JSON.stringify(link)) }; // drops undefined fields
+}
+
+// What the admin page sees: never the password hash.
+export function publicLink({ passwordHash, ...link }) {
+  return { ...link, protected: Boolean(passwordHash) };
+}

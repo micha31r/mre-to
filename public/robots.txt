@@ -1,0 +1,4 @@
+# Crawlers may fetch short links (link previews need that), but every
+# response carries "X-Robots-Tag: noindex", so nothing here is indexed.
+User-agent: *
+Allow: /

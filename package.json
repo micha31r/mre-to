@@ -1,0 +1,17 @@
+{
+  "name": "mre-to",
+  "private": true,
+  "description": "Personal link shortener for mre.to",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "node dev/server.js",
+    "test": "node --test",
+    "import-links": "node --env-file=.env.local scripts/import-links.js scripts/old-links.json"
+  },
+  "dependencies": {
+    "@vercel/functions": "3.9.10"
+  }
+}
