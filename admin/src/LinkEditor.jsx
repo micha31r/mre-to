@@ -15,6 +15,8 @@ import {
   RadioGroup,
   Switch,
   Tabs,
+  Tag,
+  TagGroup,
   TextArea,
   TextField,
   TimeField,
@@ -23,6 +25,7 @@ import { fromDate, getLocalTimeZone, now } from '@internationalized/date';
 import { useEffect, useRef, useState } from 'react';
 import { api } from './api.js';
 import { bytes } from './format.js';
+import { normalizeCode } from '../../src/sources.js';
 import Stats from './Stats.jsx';
 
 // Like the server: "google.com" means https://google.com.
@@ -70,6 +73,13 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
   const [description, setDescription] = useState(link?.preview?.description ?? '');
   const [imageMode, setImageMode] = useState(link?.preview?.noImage ? 'none' : link?.preview?.image ? 'custom' : 'destination');
   const [image, setImage] = useState(link?.preview?.image ?? '');
+  const [codes, setCodes] = useState(link?.codes ?? []);
+  const [newCode, setNewCode] = useState('');
+  const pendingCode = normalizeCode(newCode);
+  function addCode() {
+    if (pendingCode && !codes.includes(pendingCode)) setCodes([...codes, pendingCode]);
+    setNewCode('');
+  }
 
   // The destination's own preview, which blank fields fall back to.
   const destinationUrl = useDebounced(withScheme(url), 500);
@@ -127,6 +137,8 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
       protected: isProtected,
       password,
       preview: hasPreview ? { title, description, image: imageMode === 'custom' ? image : '', noImage: imageMode === 'none' } : {},
+      // A code still typed in the box counts as added.
+      codes: pendingCode && !codes.includes(pendingCode) ? [...codes, pendingCode] : codes,
     };
     try {
       const { link: saved } = isNew
@@ -327,6 +339,47 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
         )}
       </div>
 
+      <div className="flex flex-col gap-2">
+        <Label id="share-codes-label">Share codes</Label>
+        {codes.length > 0 && (
+          <TagGroup aria-labelledby="share-codes-label" onRemove={(keys) => setCodes(codes.filter((c) => !keys.has(c)))}>
+            <TagGroup.List>
+              {codes.map((code) => (
+                <Tag key={code} id={code} textValue={code}>
+                  {code}
+                  <Tag.RemoveButton />
+                </Tag>
+              ))}
+            </TagGroup.List>
+          </TagGroup>
+        )}
+        <TextField variant="secondary" aria-labelledby="share-codes-label" value={newCode} onChange={setNewCode}>
+          <InputGroup variant="secondary">
+            <InputGroup.Input
+              placeholder="e.g. poster, linkedin, newsletter"
+              autoCapitalize="off"
+              autoCorrect="off"
+              spellCheck={false}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault(); // don't submit the form
+                  addCode();
+                }
+              }}
+            />
+            <InputGroup.Suffix className="pe-1">
+              <Button size="sm" variant="tertiary" onPress={addCode} isDisabled={!pendingCode || codes.includes(pendingCode)}>
+                Add
+              </Button>
+            </InputGroup.Suffix>
+          </InputGroup>
+          <Description>
+            One for each place you share this link. Copy the link with a code from the top of this dialog, and see clicks per code in Stats.
+            Other codes still work; these are just the named ones.
+          </Description>
+        </TextField>
+      </div>
+
       {error && (
         <Alert status="danger">
           <Alert.Indicator />
@@ -353,6 +406,17 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
           </Modal.Header>
           <Modal.Body ref={dialogBodyRef} className="dialog-scroll scrollbar-on-scroll flex flex-col gap-4" onScroll={showScrollbarWhileScrolling}>
             {!isNew && <ShortLinkField url={`${origin}/${link.slug}`} onCopy={() => onCopy(link.slug)} />}
+            {!isNew && link.codes?.length > 0 && (
+              <div className="-mt-1 flex flex-wrap items-center gap-1.5">
+                <span className="me-1 text-xs text-muted">Copy with code</span>
+                {link.codes.map((code) => (
+                  <Button key={code} size="sm" variant="tertiary" onPress={() => onCopy(link.slug, code)}>
+                    <Copy />
+                    {code}
+                  </Button>
+                ))}
+              </div>
+            )}
             {isNew ? (
               details
             ) : (
@@ -371,7 +435,7 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
                 </Tabs.ListContainer>
                 {/* HeroUI pads panels on all sides; drop the sides so content lines up with the tabs. */}
                 <Tabs.Panel id="stats" className="px-0 pb-0 pt-4">
-                  <Stats stats={stats.data} error={stats.error} />
+                  <Stats stats={stats.data} error={stats.error} codes={link.codes} />
                 </Tabs.Panel>
                 <Tabs.Panel id="details" className="px-0 pb-0 pt-4">
                   {details}

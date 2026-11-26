@@ -7,7 +7,7 @@ import { ago, countryName, dateTime } from './format.js';
 const FLAT = 'shadow-none';
 
 // `stats` is loaded once by the dialog, so switching tabs doesn't refetch it.
-export default function Stats({ stats, error }) {
+export default function Stats({ stats, error, codes = [] }) {
   if (error) return <p className="py-8 text-center text-sm text-muted">{error}</p>;
   if (!stats) {
     return (
@@ -30,6 +30,8 @@ export default function Stats({ stats, error }) {
       <ClicksChart stats={stats} className={FLAT} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        {/* Every official code, including ones with no clicks yet. */}
+        {codes.length > 0 && <Breakdown title="Share codes" counts={Object.fromEntries(codes.map((c) => [c, stats.sources[c] || 0]))} limit={30} />}
         <Breakdown title="Sources" counts={stats.sources} empty="Nothing yet" />
         <Breakdown title="Referrers" counts={stats.referrers} label={(k) => (k === 'direct' ? 'None (direct or app)' : k)} />
         <Breakdown title="Countries" counts={stats.countries} label={countryName} />
@@ -53,9 +55,9 @@ function Figure({ label, value, title }) {
   );
 }
 
-function Breakdown({ title, counts, label = (k) => k, empty = 'Nothing yet' }) {
-  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const max = entries[0]?.[1] ?? 1;
+function Breakdown({ title, counts, label = (k) => k, empty = 'Nothing yet', limit = 6 }) {
+  const entries = Object.entries(counts).sort((a, b) => b[1] - a[1]).slice(0, limit);
+  const max = Math.max(1, entries[0]?.[1] ?? 0);
   return (
     <Card variant="secondary" className={FLAT}>
       <Card.Header>

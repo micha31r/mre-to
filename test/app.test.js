@@ -222,6 +222,21 @@ describe('admin', () => {
     }
   });
 
+  test('saves share codes normalised, and counts ?code= clicks against them', async () => {
+    await login();
+    const { status, data } = await create({ slug: 'talk', url: 'example.com', codes: ['Poster', 'poster', 'LinkedIn Bio', 'bad code!', ''] });
+    assert.equal(status, 201);
+    assert.deepEqual(data.link.codes, ['poster', 'linkedin-bio', 'bad-code']);
+    await request('/talk?code=POSTER');
+    await request('/talk?code=linkedin-bio');
+    await request('/talk?code=made-up');
+    await settle();
+    assert.deepEqual((await stats('talk')).sources, { poster: 1, 'linkedin-bio': 1, 'made-up': 1 });
+    // Clearing them removes the field.
+    const put = await request('/admin/api/link?slug=talk', { method: 'PUT', body: { slug: 'talk', url: 'example.com', codes: [] }, headers: { origin: ORIGIN } });
+    assert.equal((await put.json()).link.codes, undefined);
+  });
+
   test('validates slugs and destinations', async () => {
     await login();
     assert.equal((await create({ slug: 'admin/x', url: 'https://example.com' })).status, 400);

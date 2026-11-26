@@ -23,11 +23,13 @@ export default function Links({ origin, theme, setTheme }) {
     load().catch((err) => toast.danger(err.message));
   }, [load]);
 
-  async function copy(slug) {
-    const url = `${origin}/${slug}`;
+  // `code` is one of the link's share codes, added as ?code=.
+  async function copy(slug, code) {
+    const path = `${slug}${code ? `?code=${encodeURIComponent(code)}` : ''}`;
+    const url = `${origin}/${path}`;
     try {
       await navigator.clipboard.writeText(url);
-      toast.success(`Copied ${host}/${slug}`);
+      toast.success(`Copied ${host}/${path}`);
     } catch {
       toast(url);
     }

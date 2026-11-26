@@ -1,5 +1,2 @@
-# Short links stay fetchable (link previews need that); every response also
-# carries "X-Robots-Tag: noindex", so nothing on this domain is indexed.
-# The admin page is never crawled at all.
 User-agent: *
 Disallow: /admin

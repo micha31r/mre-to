@@ -1,6 +1,7 @@
 // Slug rules and validation of links coming from the admin page.
 
 import { hashPassword, randomSlug } from './crypto.js';
+import { normalizeCode } from './sources.js';
 
 export const DEFAULT_ROOT_URL = 'https://michaelren.dev/';
 export const MAX_SLUG_LENGTH = 100;
@@ -104,10 +105,15 @@ export async function buildLink(input, existing, { now, isTaken }) {
   const preview = { title: text(p.title, 200), description: text(p.description, 500), image: image.value, noImage: noImage || undefined };
   const hasPreview = Object.values(preview).some(Boolean);
 
+  // The link's official share codes (?code=...), for copying and per-code stats.
+  // Any other code still works and is counted; these are just the named ones.
+  const codes = [...new Set((Array.isArray(input.codes) ? input.codes : []).map(normalizeCode).filter(Boolean))].slice(0, 30);
+
   const link = {
     slug,
     url: url.value,
     note: text(input.note, 200),
+    codes: codes.length ? codes : undefined,
     expiresAt: expiry.value,
     passwordHash,
     preview: hasPreview ? preview : undefined,

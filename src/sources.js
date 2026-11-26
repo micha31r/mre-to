@@ -13,6 +13,17 @@
 // Also: campaign (utm_campaign/campaign/utm_id), medium (utm_medium), search
 // keyword (utm_term/term/keyword) and ad content (utm_content).
 
+// Share codes (?code=poster) are lowercase with dashes, so "Poster" and
+// "poster" count together and match the link's saved codes.
+export function normalizeCode(value) {
+  return String(value ?? '')
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9._-]/g, '')
+    .slice(0, 50);
+}
+
 const clean = (value, max = 50) => (value ?? '').replace(/[^\w .:+-]/g, '').trim().slice(0, max) || undefined;
 
 // Hostname patterns → name. Checked in order, so specific hosts come first.
@@ -152,7 +163,7 @@ export function trafficSource(request, url) {
   };
   const result = (source) => Object.fromEntries(Object.entries({ source, ...details }).filter(([, v]) => v !== undefined));
 
-  const code = clean(q.get('code'));
+  const code = normalizeCode(q.get('code'));
   if (code) return result(code);
 
   // X adds ref_src=twsrc^... to links shared from its apps.
