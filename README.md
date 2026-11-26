@@ -12,7 +12,7 @@ A personal link shortener. `mre.to/<slug>` redirects to wherever you point it, a
 - **Expiry**: after the set time, a link shows "This link has expired".
 - **Stats** per link: total clicks, clicks per day, referrers, countries, and `?code=` sources. Bots and preview crawlers aren't counted. Clicks can optionally go to Google Analytics 4 as well.
 - **Nothing is indexed**: every response carries `X-Robots-Tag: noindex`. Crawlers can still fetch links, since previews need that.
-- **Admin sign-in**: one password, a signed HttpOnly session cookie scoped to `/admin`, rate-limited sign-in, and same-origin checks on every change.
+- **Admin sign-in**: a password plus, optionally, a 6-digit code from an authenticator app (TOTP). Sessions use a signed HttpOnly cookie scoped to `/admin`, sign-in is rate limited, and every change is checked for same origin. Each code works only once.
 
 ## How it's built
 
@@ -37,6 +37,7 @@ It has no framework and no build step, and `@vercel/functions` is its only depen
 3. Add these environment variables:
    - `ADMIN_PASSWORD`: your admin password.
    - `SESSION_SECRET`: a random string. Generate one with `openssl rand -base64 32`.
+   - Recommended: `ADMIN_TOTP_SECRET`. Run `npm run totp-setup`, add the key it prints to your authenticator app, and set the printed value here.
    - Optional: `GA_MEASUREMENT_ID` and `GA_MEASUREMENT_PROTOCOL_API_SECRET`, the same values the old shortener project used.
 4. Deploy, then check the deployment URL before moving the domain (see below).
 5. Move `mre.to` from the old project to this one under **Settings → Domains**.
@@ -70,6 +71,7 @@ To develop against the real database, run `node --env-file=.env.local dev/server
 |---|---|
 | `ADMIN_PASSWORD` | Required. Changing it signs out every session. |
 | `SESSION_SECRET` | Required. Signs session cookies. |
+| `ADMIN_TOTP_SECRET` | Optional. When set, sign-in also needs a code from your authenticator app. Generate it with `npm run totp-setup`. |
 | `KV_REST_API_URL`, `KV_REST_API_TOKEN` | Set by the Upstash integration. `UPSTASH_REDIS_REST_*` also works. |
 | `ROOT_URL` | Where `mre.to/` goes before it's changed in the admin page. Defaults to `https://michaelren.dev/`. |
 | `STATS_TIMEZONE` | Time zone for the daily click counts. Defaults to `Australia/Melbourne`. |

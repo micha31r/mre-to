@@ -9,7 +9,8 @@
   "scripts": {
     "dev": "node dev/server.js",
     "test": "node --test",
-    "import-links": "node --env-file=.env.local scripts/import-links.js scripts/old-links.json"
+    "import-links": "node --env-file=.env.local scripts/import-links.js scripts/old-links.json",
+    "totp-setup": "node scripts/totp-setup.js"
   },
   "dependencies": {
     "@vercel/functions": "3.9.10"

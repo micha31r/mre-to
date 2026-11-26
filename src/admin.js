@@ -5,6 +5,7 @@ import { adminConfigured, checkPassword, clearSessionCookie, hasSession, session
 import { clientIp, html, isHttps, json, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, buildLink, normalizeSlug, publicLink } from './links.js';
 import { createLink, deleteLink, getLink, getStats, listLinks, underRateLimit, updateLink } from './store.js';
+import { matchTotp } from './totp.js';
 
 let adminPage;
 function adminHtml() {
@@ -66,15 +67,29 @@ export async function handleAdmin(request, url, path, ctx) {
     if (!(await underRateLimit(redis, `login:${clientIp(request)}`, 10, 15 * 60))) {
       return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
     }
-    const { password } = await readJson(request);
-    if (!(await checkPassword(env, password))) return json({ error: 'Wrong password.' }, 401);
+    const { password, code } = await readJson(request);
+    const passwordOk = await checkPassword(env, password);
+    if (env.ADMIN_TOTP_SECRET) {
+      let counter;
+      try {
+        counter = await matchTotp(env.ADMIN_TOTP_SECRET, code, ctx.now());
+      } catch {
+        return json({ error: 'ADMIN_TOTP_SECRET is not a valid base32 secret.' }, 503);
+      }
+      // Don't say which part was wrong. A code is accepted once only, so one
+      // seen over someone's shoulder (or replayed) is useless.
+      const fresh = counter !== null && passwordOk && (await redis.command('SET', `totp:used:${counter}`, 1, 'NX', 'EX', 120));
+      if (!fresh) return json({ error: 'Wrong password or code.' }, 401);
+    } else if (!passwordOk) {
+      return json({ error: 'Wrong password.' }, 401);
+    }
     return json({ ok: true }, 200, { 'Set-Cookie': await sessionCookie(env, ctx.now(), secure) });
   }
   if (route === 'logout' && method === 'POST') {
-    return json({ ok: true }, 200, { 'Set-Cookie': clearSessionCookie(secure) });
+    return json({ ok: true, totp: Boolean(env.ADMIN_TOTP_SECRET) }, 200, { 'Set-Cookie': clearSessionCookie(secure) });
   }
 
-  if (!(await hasSession(request, env, ctx.now()))) return json({ error: 'Signed out.' }, 401);
+  if (!(await hasSession(request, env, ctx.now()))) return json({ error: 'Signed out.', totp: Boolean(env.ADMIN_TOTP_SECRET) }, 401);
 
   if (route === 'session' && method === 'GET') return json({ ok: true, origin: ctx.origin });
 

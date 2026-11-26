@@ -124,6 +124,7 @@
   <form id="login-form">
     <h1>mre.to</h1>
     <input type="password" id="login-password" placeholder="Password" aria-label="Password" autocomplete="current-password" required>
+    <input type="text" id="login-code" placeholder="6-digit code" aria-label="Authenticator code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" hidden>
     <p class="error" id="login-error" role="alert" hidden></p>
     <button class="btn" type="submit">Sign in</button>
   </form>
@@ -230,7 +231,7 @@
     });
     const data = await res.json().catch(() => ({}));
     if (res.status === 401 && path !== 'login') {
-      showLogin();
+      showLogin(data.totp);
       throw new Error('Signed out.');
     }
     if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`);
@@ -275,7 +276,12 @@
 
   /* ---------- Sign in ---------- */
 
-  function showLogin() {
+  // `totp` is only known from a 401 response; otherwise keep the field as it is.
+  function showLogin(totp) {
+    if (typeof totp === 'boolean') {
+      $('login-code').hidden = !totp;
+      $('login-code').required = totp;
+    }
     $('app').hidden = true;
     $('login').hidden = false;
     if ($('editor').open) $('editor').close();
@@ -287,18 +293,20 @@
     const error = $('login-error');
     error.hidden = true;
     try {
-      await api('login', { method: 'POST', body: { password: $('login-password').value } });
+      await api('login', { method: 'POST', body: { password: $('login-password').value, code: $('login-code').value } });
       $('login-password').value = '';
+      $('login-code').value = '';
       await showApp();
     } catch (err) {
       error.textContent = err.message;
       error.hidden = false;
+      $('login-code').value = '';
     }
   });
 
   $('logout').addEventListener('click', async () => {
-    await api('logout', { method: 'POST' }).catch(() => {});
-    showLogin();
+    const data = await api('logout', { method: 'POST' }).catch(() => ({}));
+    showLogin(data.totp);
   });
 
   /* ---------- List ---------- */
@@ -529,7 +537,10 @@
       state.origin = data.origin || state.origin;
       return showApp();
     })
-    .catch(showLogin);
+    .catch(() => {
+      // A 401 has already shown the sign-in form; anything else (e.g. offline) shows it here.
+      if ($('login').hidden) showLogin();
+    });
 })();
 </script>
 </body>
