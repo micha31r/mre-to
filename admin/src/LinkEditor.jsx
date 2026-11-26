@@ -25,7 +25,12 @@ import { api } from './api.js';
 import { bytes } from './format.js';
 import Stats from './Stats.jsx';
 
-const isHttpUrl = (s) => /^https?:\/\/[^\s/]+\.[^\s]+$/.test(s.trim());
+// Like the server: "google.com" means https://google.com.
+const withScheme = (s) => {
+  const t = s.trim();
+  return !t || /^[a-z][a-z0-9+.-]*:\/\//i.test(t) ? t : `https://${t}`;
+};
+const isHttpUrl = (s) => /^https?:\/\/[^\s/]+\.[^\s]+$/.test(withScheme(s));
 
 // Waits until `value` stops changing for `ms` before returning it.
 function useDebounced(value, ms) {
@@ -67,7 +72,7 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
   const [image, setImage] = useState(link?.preview?.image ?? '');
 
   // The destination's own preview, which blank fields fall back to.
-  const destinationUrl = useDebounced(url.trim(), 500);
+  const destinationUrl = useDebounced(withScheme(url), 500);
   const [destination, setDestination] = useState({ url: null, meta: {}, loading: false });
   useEffect(() => {
     if (!hasPreview || isProtected || !isHttpUrl(destinationUrl)) return;
@@ -96,7 +101,7 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
     setDescription((d) => d || destination.meta.description || '');
   }, [hasPreview, destination, destinationUrl]);
 
-  const previewImage = imageMode === 'none' ? null : imageMode === 'custom' ? image.trim() : meta.image;
+  const previewImage = imageMode === 'none' ? null : imageMode === 'custom' ? withScheme(image) : meta.image;
   const checkedImage = useDebounced(previewImage && isHttpUrl(previewImage) ? previewImage : null, 500);
   const [imageCheck, setImageCheck] = useState(null);
   useEffect(() => {
@@ -154,9 +159,10 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
         </Description>
       </TextField>
 
-      <TextField variant="secondary" value={url} onChange={setUrl} isRequired type="url">
+      {/* type="text" so the browser doesn't reject "google.com"; the server adds https://. */}
+      <TextField variant="secondary" value={url} onChange={setUrl} isRequired>
         <Label>Destination</Label>
-        <Input variant="secondary" placeholder="https://" autoCapitalize="off" spellCheck={false} />
+        <Input variant="secondary" placeholder="example.com/page" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
       </TextField>
 
       <TextField variant="secondary" value={note} onChange={setNote}>
@@ -283,9 +289,9 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
               </RadioGroup>
             </div>
             {imageMode === 'custom' && (
-              <TextField variant="secondary" value={image} onChange={setImage} type="url">
+              <TextField variant="secondary" value={image} onChange={setImage}>
                 <Label>Image URL</Label>
-                <Input variant="secondary" placeholder="https://" autoCapitalize="off" spellCheck={false} />
+                <Input variant="secondary" placeholder="example.com/image.png" inputMode="url" autoCapitalize="off" autoCorrect="off" spellCheck={false} />
               </TextField>
             )}
 
@@ -430,7 +436,7 @@ function ShortLinkField({ url, onCopy }) {
 
 function hostnameOf(url) {
   try {
-    return new URL(url.trim()).hostname.replace(/^www\./, '');
+    return new URL(withScheme(url)).hostname.replace(/^www\./, '');
   } catch {
     return '';
   }

@@ -1,4 +1,5 @@
-# Crawlers may fetch short links (link previews need that), but every
-# response carries "X-Robots-Tag: noindex", so nothing here is indexed.
+# Short links stay fetchable (link previews need that); every response also
+# carries "X-Robots-Tag: noindex", so nothing on this domain is indexed.
+# The admin page is never crawled at all.
 User-agent: *
-Allow: /
+Disallow: /admin

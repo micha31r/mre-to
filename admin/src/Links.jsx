@@ -1,4 +1,4 @@
-import { ArrowRightFromSquare, Copy, Pencil, Plus, TrashBin } from '@gravity-ui/icons';
+import { ArrowRightFromSquare, Copy, Plus, TrashBin } from '@gravity-ui/icons';
 import { Button, Card, Chip, EmptyState, SearchField, Spinner, Table, Tooltip, toast } from '@heroui/react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from './api.js';
@@ -61,9 +61,6 @@ export default function Links({ origin, theme, setTheme }) {
     <div className="flex justify-end gap-1">
       <IconButton label="Copy short link" onPress={() => copy(item.link.slug)}>
         <Copy />
-      </IconButton>
-      <IconButton label="Edit" onPress={() => setEditing({ link: item.link })}>
-        <Pencil />
       </IconButton>
       {/* The home page can't be deleted (reset it from its dialog); the
           disabled button keeps every row's actions lined up. */}

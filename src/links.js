@@ -27,17 +27,28 @@ export function slugError(slug) {
   return null;
 }
 
-function httpUrl(value, label, required) {
+// "google.com" means https://google.com. Anything else must be a real web
+// address: no other schemes (javascript:, mailto:...), no user:password@, and
+// a hostname with a dot (or localhost).
+export function withScheme(value) {
   const s = String(value ?? '').trim();
+  return !s || /^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`;
+}
+
+function httpUrl(value, label, required) {
+  const s = withScheme(value);
   if (!s) return required ? { error: `${label} is required.` } : { value: undefined };
   if (s.length > 2048) return { error: `${label} is too long.` };
   let url;
   try {
     url = new URL(s);
   } catch {
-    return { error: `${label} isn't a valid URL.` };
+    return { error: `${label} isn't a valid web address.` };
   }
-  if (url.protocol !== 'https:' && url.protocol !== 'http:') return { error: `${label} must start with http:// or https://.` };
+  if (url.protocol !== 'https:' && url.protocol !== 'http:') return { error: `${label} must be a web address (http or https).` };
+  if (url.username || url.password || !(url.hostname.includes('.') || url.hostname === 'localhost')) {
+    return { error: `${label} isn't a valid web address.` };
+  }
   return { value: s };
 }
 

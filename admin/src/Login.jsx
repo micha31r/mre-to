@@ -44,17 +44,18 @@ export default function Login({ options, onSignedIn }) {
             {options.totp && (
               <div className="flex flex-col gap-2">
                 <Label>Authenticator code</Label>
-                <InputOTP variant="secondary" maxLength={6} pattern={REGEXP_ONLY_DIGITS} value={code} onChange={setCode} aria-label="Authenticator code">
-                  <InputOTP.Group>
-                    <InputOTP.Slot index={0} />
-                    <InputOTP.Slot index={1} />
-                    <InputOTP.Slot index={2} />
+                {/* Full width: the groups and slots share the card's width. */}
+                <InputOTP variant="secondary" className="w-full" maxLength={6} pattern={REGEXP_ONLY_DIGITS} value={code} onChange={setCode} aria-label="Authenticator code">
+                  <InputOTP.Group className="flex-1">
+                    <InputOTP.Slot index={0} className="flex-1" />
+                    <InputOTP.Slot index={1} className="flex-1" />
+                    <InputOTP.Slot index={2} className="flex-1" />
                   </InputOTP.Group>
                   <InputOTP.Separator />
-                  <InputOTP.Group>
-                    <InputOTP.Slot index={3} />
-                    <InputOTP.Slot index={4} />
-                    <InputOTP.Slot index={5} />
+                  <InputOTP.Group className="flex-1">
+                    <InputOTP.Slot index={3} className="flex-1" />
+                    <InputOTP.Slot index={4} className="flex-1" />
+                    <InputOTP.Slot index={5} className="flex-1" />
                   </InputOTP.Group>
                 </InputOTP>
               </div>

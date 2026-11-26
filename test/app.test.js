@@ -209,6 +209,19 @@ describe('admin', () => {
     assert.equal(res.status, 403);
   });
 
+  test('accepts bare domains like google.com and stores them with https://', async () => {
+    await login();
+    const { status, data } = await create({ slug: 'g', url: 'google.com/search?q=hi', preview: { image: 'cdn.example.com/a.png' } });
+    assert.equal(status, 201);
+    assert.equal(data.link.url, 'https://google.com/search?q=hi');
+    assert.equal(data.link.preview.image, 'https://cdn.example.com/a.png');
+    assert.equal((await request('/g')).headers.get('location'), 'https://google.com/search?q=hi');
+    assert.equal((await create({ slug: 'h', url: 'http://example.com' })).data.link.url, 'http://example.com');
+    for (const bad of ['javascript:alert(1)', 'mailto:me@example.com', 'ftp://example.com', 'google', 'user:pw@example.com']) {
+      assert.equal((await create({ slug: 'bad', url: bad })).status, 400, bad);
+    }
+  });
+
   test('validates slugs and destinations', async () => {
     await login();
     assert.equal((await create({ slug: 'admin/x', url: 'https://example.com' })).status, 400);
