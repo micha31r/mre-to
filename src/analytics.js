@@ -4,6 +4,7 @@
 
 import { deviceType } from './bots.js';
 import { parseCookies } from './http.js';
+import { trafficSource } from './sources.js';
 import { recordClick } from './store.js';
 
 const GA_ENDPOINT = 'https://www.google-analytics.com/mp/collect';
@@ -27,33 +28,39 @@ function referrerHost(request) {
   }
 }
 
-// YYYY-MM-DD in the owner's time zone, so "today" in the admin page matches their day.
-function dayIn(timeZone, now) {
+// The day (YYYY-MM-DD) and hour (0-23) in the owner's time zone, so "today"
+// in the admin page matches their day.
+export function localTime(env, now) {
+  const timeZone = env.STATS_TIMEZONE || 'Australia/Melbourne';
   try {
-    return new Intl.DateTimeFormat('en-CA', { timeZone }).format(now);
+    const parts = Object.fromEntries(
+      new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' })
+        .formatToParts(now)
+        .map((p) => [p.type, p.value]),
+    );
+    return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
   } catch {
-    return new Date(now).toISOString().slice(0, 10);
+    const iso = new Date(now).toISOString();
+    return { day: iso.slice(0, 10), hour: Number(iso.slice(11, 13)) };
   }
-}
-
-// `?code=` tags where a link was shared (e.g. ?code=poster). It's counted, not forwarded.
-export function sourceCode(url) {
-  return (url.searchParams.get('code') ?? '').replace(/[^\w.-]/g, '').slice(0, 50) || undefined;
 }
 
 export function trackClick({ request, url, response, slug, shortUrl, target, ctx }) {
   const { env, redis, waitUntil } = ctx;
   const now = ctx.now();
   const country = request.headers.get('x-vercel-ip-country') || '??';
-  const source = sourceCode(url);
+  const { source, medium, campaign, term, content } = trafficSource(request, url);
 
   waitUntil(
     recordClick(redis, slug, {
       now,
-      day: dayIn(env.STATS_TIMEZONE || 'Australia/Melbourne', now),
+      ...localTime(env, now),
       referrer: referrerHost(request),
       country,
       source,
+      campaign,
+      term,
+      content,
     }).catch((err) => console.error('Failed to record click', err)),
   );
 
@@ -82,7 +89,12 @@ export function trackClick({ request, url, response, slug, shortUrl, target, ctx
     country,
     region: header(request, 'x-vercel-ip-country-region'),
     city: header(request, 'x-vercel-ip-city'),
-    tracking_code: source ?? '',
+    traffic_source: source,
+    ...(medium && { traffic_medium: medium }),
+    ...(campaign && { campaign }),
+    ...(term && { term }),
+    ...(content && { content }),
+    tracking_code: url.searchParams.get('code') ?? '',
     engagement_time_msec: 1,
   };
 

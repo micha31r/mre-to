@@ -13,7 +13,9 @@ const SITE_HEADERS = {
   'X-Content-Type-Options': 'nosniff',
 };
 
-export function createApp({ env, redis = redisFromEnv(env), waitUntil = () => {}, now = Date.now, fetch = globalThis.fetch }) {
+// `devNoPassword` lets the local dev server sign in without a password. It's a
+// code option, not an env var, so a deployment can never turn it on.
+export function createApp({ env, redis = redisFromEnv(env), waitUntil = () => {}, now = Date.now, fetch = globalThis.fetch, devNoPassword = false }) {
   return async function handle(request) {
     const url = new URL(request.url);
 
@@ -24,7 +26,7 @@ export function createApp({ env, redis = redisFromEnv(env), waitUntil = () => {}
     url.searchParams.delete('__path');
     if (rewritten !== null && (path === '/api' || path === '/api/')) path = `/${rewritten.replace(/^\/+/, '')}`;
 
-    const ctx = { env, redis, waitUntil, now, fetch, origin: publicOrigin(request, url) };
+    const ctx = { env, redis, waitUntil, now, fetch, devNoPassword, origin: publicOrigin(request, url) };
     let response;
     try {
       const lower = path.toLowerCase();

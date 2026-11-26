@@ -3,3 +3,5 @@ node_modules/
 !.env.example
 .vercel/
 .DS_Store
+# Built admin page (npm run build)
+public/admin/

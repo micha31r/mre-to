@@ -5,13 +5,26 @@ import { adminConfigured, checkPassword, clearSessionCookie, hasSession, session
 import { clientIp, html, isHttps, json, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, buildLink, normalizeSlug, publicLink } from './links.js';
 import { createLink, deleteLink, getLink, getStats, listLinks, underRateLimit, updateLink } from './store.js';
-import { destinationMeta } from './meta.js';
+import { localTime } from './analytics.js';
+import { destinationMeta, imageInfo, imageWarning } from './meta.js';
 import { matchTotp } from './totp.js';
 
-let adminPage;
+// The admin page is a React app built into public/admin/ (`npm run build`).
+// On Vercel it's served as a static file (see vercel.json); this serves the
+// same file for the local dev server.
+export const ADMIN_HEADERS = {
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+};
+
 function adminHtml() {
-  adminPage ??= readFileSync(new URL('./admin.html', import.meta.url), 'utf8');
-  return adminPage;
+  try {
+    return readFileSync(new URL('../public/admin/index.html', import.meta.url), 'utf8');
+  } catch {
+    return null;
+  }
 }
 
 // Requests that change something must come from this site's own pages. The
@@ -40,6 +53,11 @@ function rootPlaceholder(env) {
   return { link: { slug: '', url: env.ROOT_URL || DEFAULT_ROOT_URL, protected: false, isDefault: true }, clicks: 0, lastClick: null };
 }
 
+// What the sign-in form needs to show.
+function signInOptions(env, ctx) {
+  return ctx.devNoPassword ? { devNoPassword: true, totp: false } : { totp: Boolean(env.ADMIN_TOTP_SECRET) };
+}
+
 export async function handleAdmin(request, url, path, ctx) {
   const { env, redis } = ctx;
   const { method } = request;
@@ -52,11 +70,9 @@ export async function handleAdmin(request, url, path, ctx) {
   if (path === '/admin' || path === '/admin/') {
     if (method !== 'GET' && method !== 'HEAD') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
     // The page holds no data; it signs in and loads everything through the API.
-    return html(adminHtml(), 200, {
-      'Content-Security-Policy': "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' https: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
-      'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
-    });
+    const page = adminHtml();
+    if (!page) return new Response('The admin page isn’t built yet: run `npm run build`.', { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    return html(page, 200, ADMIN_HEADERS);
   }
   if (!path.startsWith('/admin/api/')) return redirect('/admin');
   if (!redis) return json({ error: 'No database configured. Connect Upstash Redis to the project.' }, 503);
@@ -65,6 +81,7 @@ export async function handleAdmin(request, url, path, ctx) {
   if (method !== 'GET' && method !== 'HEAD' && !sameOrigin(request, url)) return json({ error: 'Cross-site request blocked.' }, 403);
 
   if (route === 'login' && method === 'POST') {
+    if (ctx.devNoPassword) return json({ ok: true }, 200, { 'Set-Cookie': await sessionCookie(env, ctx.now(), secure) });
     if (!(await underRateLimit(redis, `login:${clientIp(request)}`, 10, 15 * 60))) {
       return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
     }
@@ -87,10 +104,10 @@ export async function handleAdmin(request, url, path, ctx) {
     return json({ ok: true }, 200, { 'Set-Cookie': await sessionCookie(env, ctx.now(), secure) });
   }
   if (route === 'logout' && method === 'POST') {
-    return json({ ok: true, totp: Boolean(env.ADMIN_TOTP_SECRET) }, 200, { 'Set-Cookie': clearSessionCookie(secure) });
+    return json({ ok: true, ...signInOptions(env, ctx) }, 200, { 'Set-Cookie': clearSessionCookie(secure) });
   }
 
-  if (!(await hasSession(request, env, ctx.now()))) return json({ error: 'Signed out.', totp: Boolean(env.ADMIN_TOTP_SECRET) }, 401);
+  if (!(await hasSession(request, env, ctx.now()))) return json({ error: 'Signed out.', ...signInOptions(env, ctx) }, 401);
 
   if (route === 'session' && method === 'GET') return json({ ok: true, origin: ctx.origin });
 
@@ -104,6 +121,19 @@ export async function handleAdmin(request, url, path, ctx) {
     }
     if (target.protocol !== 'https:' && target.protocol !== 'http:') return json({ error: 'Invalid URL.' }, 400);
     return json({ meta: await destinationMeta(target.toString(), ctx) });
+  }
+
+  // Size and type of a preview image, plus why it might not show in some apps.
+  if (route === 'image' && method === 'GET') {
+    let target;
+    try {
+      target = new URL(url.searchParams.get('url') ?? '');
+    } catch {
+      return json({ error: 'Invalid URL.' }, 400);
+    }
+    if (target.protocol !== 'https:' && target.protocol !== 'http:') return json({ error: 'Invalid URL.' }, 400);
+    const info = await imageInfo(target.toString(), ctx);
+    return json({ info, warning: imageWarning(info) });
   }
 
   if (route === 'links') {
@@ -130,7 +160,7 @@ export async function handleAdmin(request, url, path, ctx) {
     if (method === 'GET') {
       if (!existing && slug !== '') return json({ error: 'Not found.' }, 404);
       const link = existing ? publicLink(existing) : rootPlaceholder(env).link;
-      return json({ link, stats: await getStats(redis, slug) });
+      return json({ link, stats: await getStats(redis, slug, { today: localTime(env, ctx.now()).day }) });
     }
     if (method === 'PUT') {
       // The root link exists even before it's first saved.

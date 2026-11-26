@@ -5,7 +5,7 @@ import { isBot } from './bots.js';
 import { verifyPassword } from './crypto.js';
 import { clientIp, html, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, MAX_SLUG_LENGTH, normalizeSlug } from './links.js';
-import { destinationMeta, mergePreview } from './meta.js';
+import { destinationMeta, imageInfo, mergePreview } from './meta.js';
 import { errorPage, expiredPage, notFoundPage, previewPage, unlockPage } from './pages.js';
 import { getLink, underRateLimit } from './store.js';
 
@@ -63,6 +63,7 @@ export async function handleVisit(request, url, path, ctx) {
   // unless this link overrides some of it; then the rest comes from the destination.
   if (bot && link.preview) {
     const preview = mergePreview(link.preview, await destinationMeta(link.url, ctx));
+    if (preview.image) preview.imageInfo = await imageInfo(preview.image, ctx);
     return html(previewPage({ preview, shortUrl, target }));
   }
 

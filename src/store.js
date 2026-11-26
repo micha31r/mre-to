@@ -2,11 +2,16 @@
 //
 //   link:<slug>   JSON of the link (the root link has the empty slug, so its key is "link:")
 //   links         sorted set of every slug, scored by creation time
-//   stats:<slug>  hash: total, last, d:<YYYY-MM-DD>, r:<referrer host>, g:<country>, s:<source code>
+//   stats:<slug>  hash: total, last, d:<YYYY-MM-DD>, r:<referrer host>, g:<country>,
+//                 s:<source>, c:<campaign>, k:<keyword>, n:<ad content>
+//   hours:<slug>:<YYYY-MM-DD>  hash of hour (0-23) → clicks, for the "Today"
+//                              chart; expires after 3 days so it doesn't grow
 
 const INDEX = 'links';
 const linkKey = (slug) => `link:${slug}`;
 const statsKey = (slug) => `stats:${slug}`;
+const hoursKey = (slug, day) => `hours:${slug}:${day}`;
+const HOURS_TTL_SECONDS = 3 * 24 * 60 * 60;
 
 export async function getLink(redis, slug) {
   const raw = await redis.command('GET', linkKey(slug));
@@ -67,7 +72,7 @@ export async function listLinks(redis) {
     .filter(Boolean);
 }
 
-export async function recordClick(redis, slug, { now, day, referrer, country, source }) {
+export async function recordClick(redis, slug, { now, day, hour, referrer, country, source, campaign, term, content }) {
   const key = statsKey(slug);
   const commands = [
     ['HINCRBY', key, 'total', 1],
@@ -75,15 +80,26 @@ export async function recordClick(redis, slug, { now, day, referrer, country, so
     ['HINCRBY', key, `r:${referrer}`, 1],
     ['HINCRBY', key, `g:${country}`, 1],
     ['HSET', key, 'last', now],
+    ['HINCRBY', hoursKey(slug, day), hour, 1],
+    ['EXPIRE', hoursKey(slug, day), HOURS_TTL_SECONDS],
   ];
   if (source) commands.push(['HINCRBY', key, `s:${source}`, 1]);
+  if (campaign) commands.push(['HINCRBY', key, `c:${campaign}`, 1]);
+  if (term) commands.push(['HINCRBY', key, `k:${term}`, 1]);
+  if (content) commands.push(['HINCRBY', key, `n:${content}`, 1]);
   await redis.pipeline(commands);
 }
 
-export async function getStats(redis, slug) {
-  const flat = await redis.command('HGETALL', statsKey(slug));
-  const stats = { total: 0, lastClick: null, daily: {}, referrers: {}, countries: {}, sources: {} };
-  const groups = { d: 'daily', r: 'referrers', g: 'countries', s: 'sources' };
+// `today` is the owner's current day (YYYY-MM-DD), for the hourly counts.
+export async function getStats(redis, slug, { today } = {}) {
+  const [flat, hours] = await redis.pipeline([
+    ['HGETALL', statsKey(slug)],
+    ['HGETALL', hoursKey(slug, today ?? '')],
+  ]);
+  const hourly = {};
+  for (let i = 0; i < hours.length; i += 2) hourly[hours[i]] = Number(hours[i + 1]);
+  const stats = { total: 0, lastClick: null, today, hourly, daily: {}, referrers: {}, countries: {}, sources: {}, campaigns: {}, keywords: {}, content: {} };
+  const groups = { d: 'daily', r: 'referrers', g: 'countries', s: 'sources', c: 'campaigns', k: 'keywords', n: 'content' };
   for (let i = 0; i < flat.length; i += 2) {
     const field = flat[i];
     const value = Number(flat[i + 1]);

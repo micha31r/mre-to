@@ -23,13 +23,27 @@ const handle = createApp({
   env,
   redis: remote ?? createMemoryRedis(),
   waitUntil: (promise) => promise.catch((err) => console.error(err)),
+  // Local only: "Sign in" works without a password. Set DEV_REQUIRE_PASSWORD=1 to test the real sign-in.
+  devNoPassword: !process.env.DEV_REQUIRE_PASSWORD,
 });
 
 const port = Number(process.env.PORT) || 3000;
 
 // Like Vercel: files in public/ are served before the function.
 const PUBLIC = new URL('../public/', import.meta.url).pathname;
-const TYPES = { '.ico': 'image/x-icon', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.ico': 'image/x-icon',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+};
 async function staticFile(pathname) {
   try {
     const file = normalize(join(PUBLIC, decodeURIComponent(pathname)));
@@ -63,4 +77,5 @@ http
     res.end(Buffer.from(await response.arrayBuffer()));
     console.log(req.method, req.url, response.status, response.headers.get('location') ?? '');
   })
-  .listen(port, () => console.log(`mre.to dev server on http://localhost:${port} (admin: /admin)`));
+  // Loopback only, so nobody else on the network can reach the password-free admin.
+  .listen(port, '127.0.0.1', () => console.log(`mre.to dev server on http://localhost:${port} (admin: /admin)`));

@@ -76,10 +76,17 @@ export function previewPage({ preview = {}, shortUrl, target }) {
     ['property', 'og:title', title],
     ['property', 'og:description', preview.description],
     ['property', 'og:image', preview.image],
+    ['property', 'og:image:secure_url', preview.image?.startsWith('https:') ? preview.image : undefined],
+    ['property', 'og:image:type', preview.image && preview.imageInfo?.type],
+    // Stating the size lets WhatsApp and Facebook show the image on the first share.
+    ['property', 'og:image:width', preview.image && preview.imageInfo?.width],
+    ['property', 'og:image:height', preview.image && preview.imageInfo?.height],
+    ['property', 'og:image:alt', preview.image && (preview.imageAlt || title)],
     ['name', 'twitter:card', preview.image ? 'summary_large_image' : 'summary'],
     ['name', 'twitter:title', title],
     ['name', 'twitter:description', preview.description],
     ['name', 'twitter:image', preview.image],
+    ['name', 'twitter:image:alt', preview.image && (preview.imageAlt || title)],
     ['name', 'description', preview.description],
   ]
     .filter(([, , content]) => content)

@@ -7,12 +7,25 @@
     "node": ">=20"
   },
   "scripts": {
-    "dev": "node dev/server.js",
-    "test": "node --test",
+    "dev": "node dev/server.js & vite",
+    "build": "vite build",
+    "test": "node --test test/*.test.js",
     "import-links": "node --env-file=.env.local scripts/import-links.js scripts/old-links.json",
     "totp-setup": "node scripts/totp-setup.js"
   },
   "dependencies": {
     "@vercel/functions": "3.9.10"
+  },
+  "devDependencies": {
+    "@gravity-ui/icons": "2.23.1",
+    "@heroui/react": "3.2.7",
+    "@heroui/styles": "3.2.7",
+    "@internationalized/date": "3.12.4",
+    "@tailwindcss/vite": "4.3.5",
+    "@vitejs/plugin-react": "6.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "tailwindcss": "4.3.5",
+    "vite": "8.3.8"
   }
 }

@@ -21,9 +21,12 @@ and `mre.to/` itself goes to michaelren.dev (changeable). Links are managed at
 - **Password-protected links**: visitors enter a password before they're sent
   on. Neither the page nor the preview reveals the destination.
 - **Expiry**: after the set time, a link shows "This link has expired".
-- **Stats** per link: total clicks, clicks per day, referrers, countries, and
-  `?code=` sources. Bots and preview crawlers aren't counted. Clicks can
-  optionally go to Google Analytics 4 as well.
+- **Stats** per link: total clicks, clicks per day, sources, referrers,
+  countries and UTM campaigns. Each click gets one source: your `?code=` tag,
+  else `utm_source` (or `ref`/`source`/`via`), else the referrer by name
+  ("Google search", "LinkedIn", "Gmail"…), else the in-app browser (Instagram,
+  Facebook, TikTok…), else "Direct". Bots and preview crawlers aren't counted.
+  Clicks can optionally go to Google Analytics 4 as well.
 - **Nothing is indexed**: every response carries `X-Robots-Tag: noindex`.
   Crawlers can still fetch links, since previews need that.
 - **Admin sign-in**: a password plus, optionally, a 6-digit code from an
@@ -37,18 +40,22 @@ and `mre.to/` itself goes to michaelren.dev (changeable). Links are managed at
 api/index.js        Vercel Function; every path is rewritten here (vercel.json)
 src/app.js          routes /admin… to admin.js, everything else to visit.js
 src/visit.js        redirects, password prompt, expiry, crawler previews
-src/admin.js        admin page + JSON API (/admin/api/…)
-src/admin.html      the admin page (no framework, no build)
+src/admin.js        admin JSON API (/admin/api/…)
 src/store.js        links and stats in Redis
 src/analytics.js    click recording + optional GA4 Measurement Protocol
-src/meta.js         reads a destination's preview tags, for partial overrides
-public/admin/       admin page icons (same as michaelren.dev)
+src/meta.js         reads a destination's preview tags and image sizes
+admin/              admin page: React + HeroUI, built by Vite
+admin/public/       admin page icons (same as michaelren.dev)
 ```
 
-It has no framework and no build step, and `@vercel/functions` is its only
-dependency. Data lives in Upstash Redis through its REST API. The function is
-pinned to `syd1`, so put the database in Sydney too and each lookup is a few
-milliseconds.
+The redirect function has no framework, and `@vercel/functions` is its only
+runtime dependency. Data lives in Upstash Redis through its REST API. The
+function is pinned to `syd1`, so put the database in Sydney too and each lookup
+is a few milliseconds.
+
+The admin page is a React app using HeroUI v3 components. `npm run build`
+builds it into `public/admin/`, which Vercel serves as static files; Vercel
+runs the build on every deploy.
 
 **Cost**: free at personal scale. Vercel Hobby includes 1M function invocations
 a month. Upstash's free tier covers 500K commands a month, and a click uses
@@ -90,12 +97,16 @@ open https://<deployment>/admin           # sign in, add a link, click it
 
 ```sh
 npm install
-npm run dev    # localhost:3000/admin, password "dev", in-memory links
+npm run dev    # open localhost:5173/admin/ (live reload)
 npm test
 ```
 
-To develop against the real database, run
-`node --env-file=.env.local dev/server.js`.
+`npm run dev` runs two servers: the link server on `localhost:3000`, and Vite
+on `localhost:5173`, which serves the admin page with live reload and passes
+everything else to the link server. Locally, **Sign in** needs no password and
+links are kept in memory. Set `DEV_REQUIRE_PASSWORD=1` to test the real
+sign-in. To use the real database, run
+`node --env-file=.env.local dev/server.js` in place of the link server.
 
 ## Environment
 

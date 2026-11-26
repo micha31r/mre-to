@@ -101,8 +101,11 @@ describe('short links', () => {
     assert.equal(s.total, 2);
     assert.deepEqual(s.referrers, { 'linkedin.com': 1, direct: 1 });
     assert.deepEqual(s.countries, { AU: 1, '??': 1 });
-    assert.deepEqual(s.sources, { poster: 1 });
+    assert.deepEqual(s.sources, { poster: 1, Direct: 1 });
     assert.deepEqual(s.daily, { '2026-11-27': 2 });
+    // The clock is 2026-11-27T00:00Z, which is 11am in Melbourne.
+    assert.equal(s.today, '2026-11-27');
+    assert.deepEqual(s.hourly, { 11: 2 });
     assert.equal(s.lastClick, clock);
   });
 
@@ -262,4 +265,15 @@ describe('admin', () => {
     await create({ slug: 'bye', url: 'https://example.com/' });
     assert.equal((await stats('bye')).total, 0);
   });
+});
+
+test('the dev-only no-password option signs in without a password, and is off by default', async () => {
+  const devApp = createApp({ env: { ADMIN_PASSWORD: 'hunter2', SESSION_SECRET: 's' }, redis: createMemoryRedis(), devNoPassword: true });
+  const res = await devApp(new Request('https://mre.to/admin/api/login', { method: 'POST', body: '{}' }));
+  assert.equal(res.status, 200);
+  const signedOut = await devApp(new Request('https://mre.to/admin/api/session'));
+  assert.equal((await signedOut.json()).devNoPassword, true);
+
+  const prodApp = createApp({ env: { ADMIN_PASSWORD: 'hunter2', SESSION_SECRET: 's', DEV_NO_PASSWORD: '1', devNoPassword: 'true' }, redis: createMemoryRedis() });
+  assert.equal((await prodApp(new Request('https://mre.to/admin/api/login', { method: 'POST', body: '{}' }))).status, 401);
 });
