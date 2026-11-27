@@ -1,7 +1,7 @@
 // Slug rules and validation of links coming from the admin page.
 
 import { hashPassword, randomSlug } from './crypto.js';
-import { normalizeCode } from './sources.js';
+import { cleanParam, normalizeCode } from './sources.js';
 
 export const DEFAULT_ROOT_URL = 'https://michaelren.dev/';
 export const MAX_SLUG_LENGTH = 100;
@@ -109,11 +109,20 @@ export async function buildLink(input, existing, { now, isTaken }) {
   // Any other code still works and is counted; these are just the named ones.
   const codes = [...new Set((Array.isArray(input.codes) ? input.codes : []).map(normalizeCode).filter(Boolean))].slice(0, 30);
 
+  // Saved UTM tag sets, for copying the link with them. Source is required;
+  // duplicates are dropped.
+  const seen = new Set();
+  const utms = (Array.isArray(input.utms) ? input.utms : [])
+    .map((u) => ({ source: cleanParam(u?.source), medium: cleanParam(u?.medium), campaign: cleanParam(u?.campaign) }))
+    .filter((u) => u.source && !seen.has(JSON.stringify(u)) && seen.add(JSON.stringify(u)))
+    .slice(0, 30);
+
   const link = {
     slug,
     url: url.value,
     note: text(input.note, 200),
     codes: codes.length ? codes : undefined,
+    utms: utms.length ? utms : undefined,
     expiresAt: expiry.value,
     passwordHash,
     preview: hasPreview ? preview : undefined,

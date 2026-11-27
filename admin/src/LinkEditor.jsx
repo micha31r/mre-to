@@ -74,6 +74,14 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
   const [imageMode, setImageMode] = useState(link?.preview?.noImage ? 'none' : link?.preview?.image ? 'custom' : 'destination');
   const [image, setImage] = useState(link?.preview?.image ?? '');
   const [codes, setCodes] = useState(link?.codes ?? []);
+  const [utms, setUtms] = useState(link?.utms ?? []);
+  const [utmDraft, setUtmDraft] = useState({ source: '', medium: '', campaign: '' });
+  const utmKey = (u) => [u.source, u.medium, u.campaign].map((v) => (v ?? '').trim()).join('|');
+  function addUtm() {
+    const next = { source: utmDraft.source.trim(), medium: utmDraft.medium.trim() || undefined, campaign: utmDraft.campaign.trim() || undefined };
+    if (next.source && !utms.some((u) => utmKey(u) === utmKey(next))) setUtms([...utms, next]);
+    setUtmDraft({ source: '', medium: '', campaign: '' });
+  }
   const [newCode, setNewCode] = useState('');
   const pendingCode = normalizeCode(newCode);
   function addCode() {
@@ -139,6 +147,8 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
       preview: hasPreview ? { title, description, image: imageMode === 'custom' ? image : '', noImage: imageMode === 'none' } : {},
       // A code still typed in the box counts as added.
       codes: pendingCode && !codes.includes(pendingCode) ? [...codes, pendingCode] : codes,
+      // A UTM set still typed in the boxes counts as added.
+      utms: utmDraft.source.trim() ? [...utms, utmDraft] : utms,
     };
     try {
       const { link: saved } = isNew
@@ -380,6 +390,49 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
         </TextField>
       </div>
 
+      <div className="flex flex-col gap-2">
+        <Label id="utm-label">UTM links</Label>
+        {utms.length > 0 && (
+          <TagGroup aria-labelledby="utm-label" onRemove={(keys) => setUtms(utms.filter((u) => !keys.has(utmKey(u))))}>
+            <TagGroup.List>
+              {utms.map((u) => (
+                <Tag key={utmKey(u)} id={utmKey(u)} textValue={utmLabel(u)}>
+                  {utmLabel(u)}
+                  <Tag.RemoveButton />
+                </Tag>
+              ))}
+            </TagGroup.List>
+          </TagGroup>
+        )}
+        <div
+          className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault(); // don't submit the form
+              addUtm();
+            }
+          }}
+        >
+          {[
+            ['source', 'Source', 'e.g. linkedin'],
+            ['medium', 'Medium', 'e.g. social'],
+            ['campaign', 'Campaign', 'e.g. launch'],
+          ].map(([key, label, placeholder]) => (
+            <TextField key={key} variant="secondary" value={utmDraft[key]} onChange={(v) => setUtmDraft({ ...utmDraft, [key]: v })}>
+              <Label className="text-xs">{label}</Label>
+              <Input variant="secondary" placeholder={placeholder} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
+            </TextField>
+          ))}
+          <Button variant="tertiary" onPress={addUtm} isDisabled={!utmDraft.source.trim()}>
+            Add
+          </Button>
+        </div>
+        <Description>
+          For when the destination has its own analytics: UTM tags are passed on to it, while share codes are not. Clicks show under
+          Sources and Campaigns in Stats.
+        </Description>
+      </div>
+
       {error && (
         <Alert status="danger">
           <Alert.Indicator />
@@ -406,13 +459,24 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
           </Modal.Header>
           <Modal.Body ref={dialogBodyRef} className="dialog-scroll scrollbar-on-scroll flex flex-col gap-4" onScroll={showScrollbarWhileScrolling}>
             {!isNew && <ShortLinkField url={`${origin}/${link.slug}`} onCopy={() => onCopy(link.slug)} />}
-            {!isNew && link.codes?.length > 0 && (
+            {!isNew && (link.codes?.length > 0 || link.utms?.length > 0) && (
               <div className="-mt-1 flex flex-wrap items-center gap-1.5">
-                <span className="me-1 text-xs text-muted">Copy with code</span>
-                {link.codes.map((code) => (
-                  <Button key={code} size="sm" variant="tertiary" onPress={() => onCopy(link.slug, code)}>
+                <span className="me-1 text-xs text-muted">Copy for</span>
+                {(link.codes ?? []).map((code) => (
+                  <Button key={code} size="sm" variant="tertiary" onPress={() => onCopy(link.slug, { code })}>
                     <Copy />
                     {code}
+                  </Button>
+                ))}
+                {(link.utms ?? []).map((u) => (
+                  <Button
+                    key={utmKey(u)}
+                    size="sm"
+                    variant="tertiary"
+                    onPress={() => onCopy(link.slug, { utm_source: u.source, utm_medium: u.medium, utm_campaign: u.campaign })}
+                  >
+                    <Copy />
+                    {utmLabel(u)}
                   </Button>
                 ))}
               </div>
@@ -480,6 +544,11 @@ function showScrollbarWhileScrolling(event) {
   el.setAttribute('data-scrolling', '');
   clearTimeout(scrollTimers.get(el));
   scrollTimers.set(el, setTimeout(() => el.removeAttribute('data-scrolling'), 900));
+}
+
+// "linkedin · social · launch"
+function utmLabel(u) {
+  return [u.source, u.medium, u.campaign].filter(Boolean).join(' · ');
 }
 
 // The short link itself, read-only, with a copy button.

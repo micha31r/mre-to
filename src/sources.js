@@ -24,7 +24,9 @@ export function normalizeCode(value) {
     .slice(0, 50);
 }
 
-const clean = (value, max = 50) => (value ?? '').replace(/[^\w .:+-]/g, '').trim().slice(0, max) || undefined;
+// Tag values (utm_source etc.): letters, digits and a little punctuation.
+export const cleanParam = (value, max = 50) => (value ?? '').replace(/[^\w .:+-]/g, '').trim().slice(0, max) || undefined;
+const clean = cleanParam;
 
 // Hostname patterns → name. Checked in order, so specific hosts come first.
 const REFERRERS = [

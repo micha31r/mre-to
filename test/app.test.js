@@ -237,6 +237,24 @@ describe('admin', () => {
     assert.equal((await put.json()).link.codes, undefined);
   });
 
+  test('saves UTM presets: source required, tidied, no duplicates', async () => {
+    await login();
+    const { data } = await create({
+      slug: 'u',
+      url: 'example.com',
+      utms: [
+        { source: 'linkedin', medium: 'social', campaign: 'launch 2026' },
+        { source: 'linkedin', medium: 'social', campaign: 'launch 2026' },
+        { source: 'newsletter<script>', medium: '' },
+        { medium: 'no source' },
+      ],
+    });
+    assert.deepEqual(data.link.utms, [
+      { source: 'linkedin', medium: 'social', campaign: 'launch 2026' },
+      { source: 'newsletterscript' },
+    ]);
+  });
+
   test('validates slugs and destinations', async () => {
     await login();
     assert.equal((await create({ slug: 'admin/x', url: 'https://example.com' })).status, 400);

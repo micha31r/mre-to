@@ -23,9 +23,10 @@ export default function Links({ origin, theme, setTheme }) {
     load().catch((err) => toast.danger(err.message));
   }, [load]);
 
-  // `code` is one of the link's share codes, added as ?code=.
-  async function copy(slug, code) {
-    const path = `${slug}${code ? `?code=${encodeURIComponent(code)}` : ''}`;
+  // `params` is added as the query: { code } for a share code, or UTM tags.
+  async function copy(slug, params = {}) {
+    const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
+    const path = `${slug}${query ? `?${query}` : ''}`;
     const url = `${origin}/${path}`;
     try {
       await navigator.clipboard.writeText(url);
