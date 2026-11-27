@@ -319,6 +319,12 @@ describe('admin', () => {
     assert.equal(s.total, 4);
     assert.equal(s.visitors, 3);
     assert.deepEqual(s.dailyVisitors, { '2026-11-27': 3 });
+    // Every breakdown also exists in visitors.
+    assert.deepEqual(s.visitorsBy.sources, { Direct: 3 });
+    assert.deepEqual(s.sources, { Direct: 4 });
+    assert.deepEqual(s.visitorsBy.hourly, { 11: 3 });
+    assert.deepEqual(s.hourly, { 11: 4 });
+    assert.deepEqual(s.visitorsBy.countries, { '??': 3 });
     clock += 86400000; // next day: the same person counts again
     await as('1.1.1.1');
     await settle();

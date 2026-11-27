@@ -1,4 +1,5 @@
-import { Card, Meter, Spinner } from '@heroui/react';
+import { Card, Meter, Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react';
+import { useState } from 'react';
 import ClicksChart from './ClicksChart.jsx';
 import { ago, countryName, dateTime } from './format.js';
 
@@ -6,8 +7,29 @@ import { ago, countryName, dateTime } from './format.js';
 // grey-on-white looks hazy.
 const FLAT = 'shadow-none';
 
+// Clicks or visitors (each person once per link per day): every figure,
+// the chart and the breakdowns follow this. Remembered in this browser.
+const UNIT_KEY = 'mre:stats-unit';
+function savedUnit() {
+  try {
+    return localStorage.getItem(UNIT_KEY) === 'visitors' ? 'visitors' : 'clicks';
+  } catch {
+    return 'clicks';
+  }
+}
+
 // `stats` is loaded once by the dialog, so switching tabs doesn't refetch it.
 export default function Stats({ stats, error, codes = [] }) {
+  const [unit, setUnitState] = useState(savedUnit);
+  const setUnit = (next) => {
+    setUnitState(next);
+    try {
+      localStorage.setItem(UNIT_KEY, next);
+    } catch {
+      // Private mode etc.: just not remembered.
+    }
+  };
+
   if (error) return <p className="py-8 text-center text-sm text-muted">{error}</p>;
   if (!stats) {
     return (
@@ -17,29 +39,48 @@ export default function Stats({ stats, error, codes = [] }) {
     );
   }
 
-  const clicksToday = Object.values(stats.hourly ?? {}).reduce((n, c) => n + c, 0);
+  const data = unit === 'visitors' ? stats.visitorsBy : stats;
+  const word = unit === 'visitors' ? 'visitors' : 'clicks';
+  const today = Object.values(data.hourly ?? {}).reduce((n, c) => n + c, 0);
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        <Figure label="Total clicks" value={stats.total.toLocaleString()} />
-        <Figure label="Visitors" value={(stats.visitors ?? 0).toLocaleString()} title="Each person counts once per day" />
-        <Figure label="Today" value={clicksToday.toLocaleString()} />
+      <div className="flex items-center justify-between gap-3">
+        <span className="text-sm text-muted">{unit === 'visitors' ? 'Each person counts once per link per day.' : 'Every click counts.'}</span>
+        <ToggleButtonGroup
+          aria-label="Count"
+          size="sm"
+          selectionMode="single"
+          disallowEmptySelection
+          selectedKeys={new Set([unit])}
+          onSelectionChange={(keys) => {
+            const [next] = keys;
+            if (next) setUnit(next);
+          }}
+        >
+          <ToggleButton id="clicks">Clicks</ToggleButton>
+          <ToggleButton id="visitors">Visitors</ToggleButton>
+        </ToggleButtonGroup>
+      </div>
+
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <Figure label={`Total ${word}`} value={data.total.toLocaleString()} />
+        <Figure label="Today" value={today.toLocaleString()} />
         <Figure label="Last click" value={stats.lastClick ? ago(stats.lastClick, 'short') : '–'} title={stats.lastClick ? dateTime(stats.lastClick) : undefined} />
       </div>
 
-      <ClicksChart stats={stats} className={FLAT} />
+      <ClicksChart data={data} unit={unit === 'visitors' ? 'visitor' : 'click'} className={FLAT} />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {/* Every official code, including ones with no clicks yet. */}
-        {codes.length > 0 && <Breakdown title="Share codes" counts={Object.fromEntries(codes.map((c) => [c, stats.sources[c] || 0]))} limit={30} />}
-        <Breakdown title="Sources" counts={stats.sources} empty="Nothing yet" />
-        <Breakdown title="Referrers" counts={stats.referrers} label={(k) => (k === 'direct' ? 'None (direct or app)' : k)} />
-        <Breakdown title="Countries" counts={stats.countries} label={countryName} />
-        <Breakdown title="Campaigns" counts={stats.campaigns ?? {}} empty="Add ?utm_campaign= to a link" />
+        {/* Every official code, including ones with none yet. */}
+        {codes.length > 0 && <Breakdown title="Share codes" counts={Object.fromEntries(codes.map((c) => [c, data.sources[c] || 0]))} limit={30} />}
+        <Breakdown title="Sources" counts={data.sources} empty="Nothing yet" />
+        <Breakdown title="Referrers" counts={data.referrers} label={(k) => (k === 'direct' ? 'None (direct or app)' : k)} />
+        <Breakdown title="Countries" counts={data.countries} label={countryName} />
+        <Breakdown title="Campaigns" counts={data.campaigns ?? {}} empty="Add ?utm_campaign= to a link" />
         {/* Only shown once a link has been tagged with them. */}
-        {Object.keys(stats.keywords ?? {}).length > 0 && <Breakdown title="Keywords" counts={stats.keywords} />}
-        {Object.keys(stats.content ?? {}).length > 0 && <Breakdown title="Ad content" counts={stats.content} />}
+        {Object.keys(data.keywords ?? {}).length > 0 && <Breakdown title="Keywords" counts={data.keywords} />}
+        {Object.keys(data.content ?? {}).length > 0 && <Breakdown title="Ad content" counts={data.content} />}
       </div>
     </div>
   );

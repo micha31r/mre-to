@@ -17,18 +17,17 @@ const dayKey = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDa
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const fmt = (d, opts) => d.toLocaleDateString(undefined, opts);
 
-// Turns the stored counts (per hour today, per day otherwise) into bars.
-function buckets(range, stats) {
+// Turns one unit's counts (per hour today, per day otherwise) into bars.
+function buckets(range, data) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  const daily = (d) => stats.daily[dayKey(d)] || 0;
-  const visitorsOn = (d) => stats.dailyVisitors?.[dayKey(d)] || 0;
+  const daily = (d) => data.daily[dayKey(d)] || 0;
 
   if (range === 'today') {
     return Array.from({ length: 24 }, (_, h) => {
       const at = new Date(today.getFullYear(), today.getMonth(), today.getDate(), h);
       const label = at.toLocaleTimeString(undefined, { hour: 'numeric', hour12: true });
-      return { key: h, count: stats.hourly?.[h] || 0, label, axis: label };
+      return { key: h, count: data.hourly?.[h] || 0, label, axis: label };
     });
   }
 
@@ -36,7 +35,7 @@ function buckets(range, stats) {
     const n = range === '7d' ? 7 : 30;
     return Array.from({ length: n }, (_, i) => {
       const d = addDays(today, i - n + 1);
-      return { key: dayKey(d), count: daily(d), visitors: visitorsOn(d), label: fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }), axis: fmt(d, { day: 'numeric', month: 'short' }) };
+      return { key: dayKey(d), count: daily(d), label: fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }), axis: fmt(d, { day: 'numeric', month: 'short' }) };
     });
   }
 
@@ -46,25 +45,19 @@ function buckets(range, stats) {
       const end = addDays(today, (i - weeks + 1) * 7);
       const start = addDays(end, -6);
       let count = 0;
-      let visitors = 0;
-      for (let d = start; d <= end; d = addDays(d, 1)) {
-        count += daily(d);
-        visitors += visitorsOn(d);
-      }
-      return { key: dayKey(start), count, visitors, label: `Week of ${fmt(start, { day: 'numeric', month: 'short' })}`, axis: fmt(start, { day: 'numeric', month: 'short' }) };
+      for (let d = start; d <= end; d = addDays(d, 1)) count += daily(d);
+      return { key: dayKey(start), count, label: `Week of ${fmt(start, { day: 'numeric', month: 'short' })}`, axis: fmt(start, { day: 'numeric', month: 'short' }) };
     });
   }
 
   // Months: sum the daily counts by YYYY-MM.
   const months = range === '1y' ? 12 : 24;
   const byMonth = {};
-  const visitorsByMonth = {};
-  for (const [day, n] of Object.entries(stats.daily)) byMonth[day.slice(0, 7)] = (byMonth[day.slice(0, 7)] || 0) + n;
-  for (const [day, n] of Object.entries(stats.dailyVisitors ?? {})) visitorsByMonth[day.slice(0, 7)] = (visitorsByMonth[day.slice(0, 7)] || 0) + n;
+  for (const [day, n] of Object.entries(data.daily)) byMonth[day.slice(0, 7)] = (byMonth[day.slice(0, 7)] || 0) + n;
   return Array.from({ length: months }, (_, i) => {
     const d = new Date(today.getFullYear(), today.getMonth() - months + 1 + i, 1);
     const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-    return { key, count: byMonth[key] || 0, visitors: visitorsByMonth[key] || 0, label: fmt(d, { month: 'long', year: 'numeric' }), axis: fmt(d, { month: 'short', year: '2-digit' }) };
+    return { key, count: byMonth[key] || 0, label: fmt(d, { month: 'long', year: 'numeric' }), axis: fmt(d, { month: 'short', year: '2-digit' }) };
   });
 }
 
@@ -80,9 +73,10 @@ function savedRange() {
 }
 
 const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
-const barSummary = (b) => [plural(b.count, 'click'), b.visitors !== undefined && plural(b.visitors, 'visitor')].filter(Boolean).join(' · ');
 
-export default function ClicksChart({ stats, className }) {
+// `data` is one unit's counts; `unit` is 'click' or 'visitor'.
+export default function ClicksChart({ data, unit, className }) {
+  const barSummary = (b) => plural(b.count, unit);
   const [range, setRangeState] = useState(savedRange);
   const setRange = (next) => {
     setRangeState(next);
@@ -95,7 +89,7 @@ export default function ClicksChart({ stats, className }) {
   };
   // The tapped bar (touch screens have no hover), shown in the header line.
   const [active, setActive] = useState(null);
-  const bars = buckets(range, stats);
+  const bars = buckets(range, data);
   const activeBar = bars.find((b) => b.key === active);
   const max = Math.max(1, ...bars.map((b) => b.count));
   const total = bars.reduce((n, b) => n + b.count, 0);
@@ -105,7 +99,7 @@ export default function ClicksChart({ stats, className }) {
     <Card variant="secondary" className={className}>
       <Card.Header className="flex-row flex-wrap items-center justify-between gap-2">
         <div>
-          <Card.Title className="text-sm">Clicks</Card.Title>
+          <Card.Title className="text-sm">{unit === 'visitor' ? 'Visitors' : 'Clicks'}</Card.Title>
           <Card.Description className="text-xs">
             {activeBar ? `${activeBar.label} · ${barSummary(activeBar)}` : `${total.toLocaleString()} · ${rangeLabel.toLowerCase()}`}
           </Card.Description>
@@ -131,7 +125,7 @@ export default function ClicksChart({ stats, className }) {
         </ToggleButtonGroup>
       </Card.Header>
       <Card.Content>
-        <div className={`flex h-28 ${bars.length > 20 ? 'gap-0.5' : 'gap-1.5'}`} aria-label={`Clicks, ${rangeLabel}: ${total} in total`}>
+        <div className={`flex h-28 ${bars.length > 20 ? 'gap-0.5' : 'gap-1.5'}`} aria-label={`${unit === 'visitor' ? 'Visitors' : 'Clicks'}, ${rangeLabel}: ${total} in total`}>
           {bars.map((b) => (
             // The whole column is the hover/tap target, not just the bar.
             <Tooltip key={b.key} delay={0} closeDelay={0}>

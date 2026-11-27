@@ -108,11 +108,22 @@ export async function recordClick(redis, slug, { now, day, hour, visitor, referr
   if (term) commands.push(['HINCRBY', key, `k:${term}`, 1]);
   if (content) commands.push(['HINCRBY', key, `n:${content}`, 1]);
   const [firstVisitToday] = await redis.pipeline(commands);
+  // A visitor's first click on this link today also counts them, once, under
+  // that click's day, hour, referrer, country, source and tags (v-prefixed
+  // fields), so every breakdown can be shown in visitors as well as clicks.
   if (firstVisitToday) {
-    await redis.pipeline([
-      ['HINCRBY', key, `v:${day}`, 1],
+    const visitorCommands = [
       ['HINCRBY', key, 'visitors', 1],
-    ]);
+      ['HINCRBY', key, `v:${day}`, 1],
+      ['HINCRBY', key, `vr:${referrer}`, 1],
+      ['HINCRBY', key, `vg:${country}`, 1],
+      ['HINCRBY', hoursKey(slug, day), `v${hour}`, 1],
+    ];
+    if (source) visitorCommands.push(['HINCRBY', key, `vs:${source}`, 1]);
+    if (campaign) visitorCommands.push(['HINCRBY', key, `vc:${campaign}`, 1]);
+    if (term) visitorCommands.push(['HINCRBY', key, `vk:${term}`, 1]);
+    if (content) visitorCommands.push(['HINCRBY', key, `vn:${content}`, 1]);
+    await redis.pipeline(visitorCommands);
   }
 }
 
@@ -131,21 +142,35 @@ export async function getStats(redis, slug, { today } = {}) {
     ['HGETALL', statsKey(slug)],
     ['HGETALL', hoursKey(slug, today ?? '')],
   ]);
-  const hourly = {};
-  for (let i = 0; i < hours.length; i += 2) hourly[hours[i]] = Number(hours[i + 1]);
-  const stats = { total: 0, visitors: 0, lastClick: null, today, hourly, daily: {}, dailyVisitors: {}, referrers: {}, countries: {}, sources: {}, campaigns: {}, keywords: {}, content: {} };
-  const groups = { d: 'daily', v: 'dailyVisitors', r: 'referrers', g: 'countries', s: 'sources', c: 'campaigns', k: 'keywords', n: 'content' };
+  // Clicks at the top level; the same breakdowns counted in visitors (once
+  // per person per link per day) under visitorsBy.
+  const empty = () => ({ total: 0, hourly: {}, daily: {}, referrers: {}, countries: {}, sources: {}, campaigns: {}, keywords: {}, content: {} });
+  const stats = { ...empty(), lastClick: null, today, visitorsBy: empty() };
+  const v = stats.visitorsBy;
+  for (let i = 0; i < hours.length; i += 2) {
+    const [field, value] = [hours[i], Number(hours[i + 1])];
+    if (field.startsWith('v')) v.hourly[field.slice(1)] = value;
+    else stats.hourly[field] = value;
+  }
+  const groups = {
+    d: stats.daily, r: stats.referrers, g: stats.countries, s: stats.sources, c: stats.campaigns, k: stats.keywords, n: stats.content,
+    v: v.daily, vr: v.referrers, vg: v.countries, vs: v.sources, vc: v.campaigns, vk: v.keywords, vn: v.content,
+  };
   for (let i = 0; i < flat.length; i += 2) {
     const field = flat[i];
     const value = Number(flat[i + 1]);
     if (field === 'total') stats.total = value;
-    else if (field === 'visitors') stats.visitors = value;
+    else if (field === 'visitors') v.total = value;
     else if (field === 'last') stats.lastClick = value;
     else {
-      const group = groups[field.slice(0, 1)];
-      if (group && field[1] === ':') stats[group][field.slice(2)] = value;
+      const colon = field.indexOf(':');
+      const group = colon > 0 && groups[field.slice(0, colon)];
+      if (group) group[field.slice(colon + 1)] = value;
     }
   }
+  // Kept for older callers.
+  stats.visitors = v.total;
+  stats.dailyVisitors = v.daily;
   return stats;
 }
 

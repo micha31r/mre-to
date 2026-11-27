@@ -41,7 +41,17 @@ export default function ResetStatsDialog({ onClose, onReset }) {
             >
               <TextField variant="secondary" type="password" value={password} onChange={setPassword} isInvalid={Boolean(error)} autoFocus>
                 <Label>Admin password</Label>
-                <Input variant="secondary" autoComplete="current-password" />
+                {/* Keep password managers out: Bitwarden ignores autocomplete="off"
+                    on password fields but honours data-bwignore. */}
+                <Input
+                  variant="secondary"
+                  name="confirm-reset"
+                  autoComplete="off"
+                  data-bwignore="true"
+                  data-1p-ignore="true"
+                  data-lpignore="true"
+                  data-form-type="other"
+                />
               </TextField>
             </form>
             {error && <p className="mt-2 text-sm text-danger">{error}</p>}
