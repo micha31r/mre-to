@@ -75,12 +75,13 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
   const [image, setImage] = useState(link?.preview?.image ?? '');
   const [codes, setCodes] = useState(link?.codes ?? []);
   const [utms, setUtms] = useState(link?.utms ?? []);
-  const [utmDraft, setUtmDraft] = useState({ source: '', medium: '', campaign: '' });
-  const utmKey = (u) => [u.source, u.medium, u.campaign].map((v) => (v ?? '').trim()).join('|');
+  const emptyUtm = { source: '', medium: '', campaign: '', content: '' };
+  const [utmDraft, setUtmDraft] = useState(emptyUtm);
+  const utmKey = (u) => [u.source, u.medium, u.campaign, u.content].map((v) => (v ?? '').trim()).join('|');
   function addUtm() {
-    const next = { source: utmDraft.source.trim(), medium: utmDraft.medium.trim() || undefined, campaign: utmDraft.campaign.trim() || undefined };
+    const next = Object.fromEntries(Object.entries(utmDraft).map(([k, v]) => [k, v.trim() || undefined]));
     if (next.source && !utms.some((u) => utmKey(u) === utmKey(next))) setUtms([...utms, next]);
-    setUtmDraft({ source: '', medium: '', campaign: '' });
+    setUtmDraft(emptyUtm);
   }
   const [newCode, setNewCode] = useState('');
   const pendingCode = normalizeCode(newCode);
@@ -404,8 +405,9 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
             </TagGroup.List>
           </TagGroup>
         )}
+        {/* Source and medium, then campaign and content: two aligned rows. */}
         <div
-          className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end"
+          className="grid grid-cols-2 gap-2"
           onKeyDown={(e) => {
             if (e.key === 'Enter') {
               e.preventDefault(); // don't submit the form
@@ -417,19 +419,20 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
             ['source', 'Source', 'e.g. linkedin'],
             ['medium', 'Medium', 'e.g. social'],
             ['campaign', 'Campaign', 'e.g. launch'],
+            ['content', 'Content', 'e.g. bio-link'],
           ].map(([key, label, placeholder]) => (
             <TextField key={key} variant="secondary" value={utmDraft[key]} onChange={(v) => setUtmDraft({ ...utmDraft, [key]: v })}>
               <Label className="text-xs">{label}</Label>
               <Input variant="secondary" placeholder={placeholder} autoCapitalize="off" autoCorrect="off" spellCheck={false} />
             </TextField>
           ))}
-          <Button variant="tertiary" onPress={addUtm} isDisabled={!utmDraft.source.trim()}>
-            Add
-          </Button>
         </div>
+        <Button variant="tertiary" onPress={addUtm} isDisabled={!utmDraft.source.trim()} className="self-end">
+          Add UTM link
+        </Button>
         <Description>
           For when the destination has its own analytics: UTM tags are passed on to it, while share codes are not. Clicks show under
-          Sources and Campaigns in Stats.
+          Sources, Campaigns and Ad content in Stats.
         </Description>
       </div>
 
@@ -473,7 +476,7 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
                     key={utmKey(u)}
                     size="sm"
                     variant="tertiary"
-                    onPress={() => onCopy(link.slug, { utm_source: u.source, utm_medium: u.medium, utm_campaign: u.campaign })}
+                    onPress={() => onCopy(link.slug, { utm_source: u.source, utm_medium: u.medium, utm_campaign: u.campaign, utm_content: u.content })}
                   >
                     <Copy />
                     {utmLabel(u)}
@@ -548,7 +551,7 @@ function showScrollbarWhileScrolling(event) {
 
 // "linkedin · social · launch"
 function utmLabel(u) {
-  return [u.source, u.medium, u.campaign].filter(Boolean).join(' · ');
+  return [u.source, u.medium, u.campaign, u.content].filter(Boolean).join(' · ');
 }
 
 // The short link itself, read-only, with a copy button.

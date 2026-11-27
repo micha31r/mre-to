@@ -109,11 +109,12 @@ export async function buildLink(input, existing, { now, isTaken }) {
   // Any other code still works and is counted; these are just the named ones.
   const codes = [...new Set((Array.isArray(input.codes) ? input.codes : []).map(normalizeCode).filter(Boolean))].slice(0, 30);
 
-  // Saved UTM tag sets, for copying the link with them. Source is required;
+  // Saved UTM tag sets (source, medium, campaign, content), for copying the
+  // link with them. Source is required;
   // duplicates are dropped.
   const seen = new Set();
   const utms = (Array.isArray(input.utms) ? input.utms : [])
-    .map((u) => ({ source: cleanParam(u?.source), medium: cleanParam(u?.medium), campaign: cleanParam(u?.campaign) }))
+    .map((u) => ({ source: cleanParam(u?.source), medium: cleanParam(u?.medium), campaign: cleanParam(u?.campaign), content: cleanParam(u?.content) }))
     .filter((u) => u.source && !seen.has(JSON.stringify(u)) && seen.add(JSON.stringify(u)))
     .slice(0, 30);
 

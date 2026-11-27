@@ -243,14 +243,16 @@ describe('admin', () => {
       slug: 'u',
       url: 'example.com',
       utms: [
-        { source: 'linkedin', medium: 'social', campaign: 'launch 2026' },
-        { source: 'linkedin', medium: 'social', campaign: 'launch 2026' },
+        { source: 'linkedin', medium: 'social', campaign: 'launch 2026', content: 'bio' },
+        { source: 'linkedin', medium: 'social', campaign: 'launch 2026', content: 'bio' },
+        { source: 'linkedin', medium: 'social', campaign: 'launch 2026', content: 'post' },
         { source: 'newsletter<script>', medium: '' },
         { medium: 'no source' },
       ],
     });
     assert.deepEqual(data.link.utms, [
-      { source: 'linkedin', medium: 'social', campaign: 'launch 2026' },
+      { source: 'linkedin', medium: 'social', campaign: 'launch 2026', content: 'bio' },
+      { source: 'linkedin', medium: 'social', campaign: 'launch 2026', content: 'post' },
       { source: 'newsletterscript' },
     ]);
   });
