@@ -10,7 +10,6 @@
     "dev": "node dev/server.js & vite",
     "build": "vite build",
     "test": "node --test test/*.test.js",
-    "import-links": "node --env-file=.env.local scripts/import-links.js scripts/old-links.json",
     "totp-setup": "node scripts/totp-setup.js"
   },
   "dependencies": {

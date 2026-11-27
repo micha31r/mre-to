@@ -78,12 +78,6 @@ about 2 requests (1 lookup + 1 stats write).
      same values the old shortener project used.
 4. Deploy, then check the deployment URL before moving the domain (see below).
 5. Move `mre.to` from the old project to this one under **Settings → Domains**.
-6. Import the old links. This skips any slug that already exists, so re-running
-   it is safe:
-   ```sh
-   vercel link && vercel env pull .env.local
-   npm run import-links
-   ```
 
 ### Check a deployment
 
