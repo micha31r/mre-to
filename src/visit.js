@@ -9,10 +9,6 @@ import { destinationMeta, imageInfo, mergePreview } from './meta.js';
 import { errorPage, expiredPage, notFoundPage, previewPage, unlockPage } from './pages.js';
 import { getLink, underRateLimit } from './store.js';
 
-// Crawlers that replace a shared link with the canonical URL of the page it
-// leads to. (iMessage also sends facebookexternalhit, which is harmless.)
-const KEEPS_CANONICAL_URL = /LinkedInBot|facebookexternalhit|Facebot/i;
-
 // Query parameters on the short link are passed on to the destination,
 // except `code`, which only tags where the link was shared.
 export function destinationFor(linkUrl, query) {
@@ -63,12 +59,9 @@ export async function handleVisit(request, url, path, ctx) {
   }
   if (method === 'POST') return new Response(null, { status: 405, headers: { Allow: 'GET, HEAD' } });
 
-  // Most crawlers follow the redirect and pick up the destination's own
-  // preview. Two exceptions get a preview page from us instead:
-  //   - links that override some of the preview (the rest comes from the destination)
-  //   - LinkedIn and Facebook, which otherwise store the destination's canonical
-  //     URL and link straight to it, bypassing (and not counting) the short link
-  if (bot && (link.preview || KEEPS_CANONICAL_URL.test(request.headers.get('user-agent') ?? ''))) {
+  // Crawlers follow the redirect and pick up the destination's own preview,
+  // unless this link overrides some of it; then the rest comes from the destination.
+  if (bot && link.preview) {
     const preview = mergePreview(link.preview, await destinationMeta(link.url, ctx));
     if (preview.image) preview.imageInfo = await imageInfo(preview.image, ctx);
     return html(previewPage({ preview, shortUrl, target }));

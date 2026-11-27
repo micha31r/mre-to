@@ -130,16 +130,10 @@ describe('short links', () => {
     assert.equal((await request('/b')).status, 302);
   });
 
-  test('LinkedIn and Facebook get a preview page that keeps the short link canonical', async () => {
+  test('crawlers without a custom preview, LinkedIn included, get the plain redirect', async () => {
     await login();
     await create({ slug: 'plain', url: 'https://example.com/post' });
-    for (const ua of [LINKEDIN, IMESSAGE]) {
-      const res = await request('/plain', { ua });
-      assert.equal(res.status, 200, ua);
-      const body = await res.text();
-      assert.match(body, /<meta property="og:url" content="https:\/\/mre.to\/plain">/);
-      assert.match(body, /<link rel="canonical" href="https:\/\/mre.to\/plain">/);
-    }
+    for (const ua of [LINKEDIN, IMESSAGE, SLACKBOT]) assert.equal((await request('/plain', { ua })).status, 302, ua);
     // Crawler visits aren't clicks.
     await settle();
     assert.equal((await stats('plain')).total, 0);
