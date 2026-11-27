@@ -135,7 +135,28 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
     };
   }, [hasPreview, checkedImage]);
 
+  // Everything Save would send, so the form can tell whether it changed.
+  // Preview fields only count while the preview is on; text is trimmed.
+  const formState = () =>
+    JSON.stringify({
+      slug: slug.trim(),
+      url: url.trim(),
+      note: note.trim(),
+      expires: expires ? expires.toDate().getTime() : null,
+      isProtected,
+      password,
+      preview: hasPreview ? { title: title.trim(), description: description.trim(), imageMode, image: imageMode === 'custom' ? image.trim() : '' } : null,
+      codes,
+      utms,
+      // Typed but not yet added: Save includes these, so they're a change.
+      pendingCode: pendingCode && !codes.includes(pendingCode) ? pendingCode : '',
+      utmDraft: utmDraft.source.trim() ? utmDraft : null,
+    });
+  const [initialState] = useState(formState);
+  const changed = isNew || formState() !== initialState;
+
   async function save() {
+    if (!changed) return; // e.g. Enter pressed with nothing edited
     setError('');
     setPending(true);
     const body = {
@@ -521,7 +542,7 @@ export default function LinkEditor({ link, host, origin, onClose, onSaved, onDel
               {tab === 'stats' ? 'Close' : 'Cancel'}
             </Button>
             {tab === 'details' && (
-              <Button type="submit" form="link-form" isPending={pending}>
+              <Button type="submit" form="link-form" isPending={pending} isDisabled={!changed}>
                 {isNew ? 'Create' : 'Save'}
               </Button>
             )}
