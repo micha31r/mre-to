@@ -5,6 +5,8 @@ import { createMemoryRedis } from '../src/memory-redis.js';
 
 const ORIGIN = 'https://mre.to';
 const BROWSER = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1';
+const SLACKBOT = 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)';
+const LINKEDIN = 'LinkedInBot/1.0 (compatible; Mozilla/5.0; Apache-HttpClient +http://www.linkedin.com)';
 const IMESSAGE = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0';
 
 let app, pending, clock, cookie;
@@ -113,7 +115,7 @@ describe('short links', () => {
     await login();
     await create({ slug: 'a', url: 'https://example.com/a' });
     await create({ slug: 'b', url: 'https://example.com/b', preview: { title: 'My <talk>', image: 'https://example.com/i.png' } });
-    assert.equal((await request('/a', { ua: IMESSAGE })).status, 302);
+    assert.equal((await request('/a', { ua: SLACKBOT })).status, 302);
 
     const res = await request('/b', { ua: IMESSAGE });
     assert.equal(res.status, 200);
@@ -121,9 +123,26 @@ describe('short links', () => {
     assert.match(body, /<meta property="og:title" content="My &lt;talk&gt;">/);
     assert.match(body, /<meta property="og:image" content="https:\/\/example.com\/i.png">/);
     assert.match(body, /summary_large_image/);
-    assert.match(body, /http-equiv="refresh" content="0;url=https:\/\/example.com\/b"/);
+    assert.match(body, /<link rel="canonical" href="https:\/\/mre.to\/b">/);
+    // No meta refresh: crawlers that follow it would link to the destination instead.
+    assert.doesNotMatch(body, /http-equiv="refresh"/);
     // People still get a plain redirect.
     assert.equal((await request('/b')).status, 302);
+  });
+
+  test('LinkedIn and Facebook get a preview page that keeps the short link canonical', async () => {
+    await login();
+    await create({ slug: 'plain', url: 'https://example.com/post' });
+    for (const ua of [LINKEDIN, IMESSAGE]) {
+      const res = await request('/plain', { ua });
+      assert.equal(res.status, 200, ua);
+      const body = await res.text();
+      assert.match(body, /<meta property="og:url" content="https:\/\/mre.to\/plain">/);
+      assert.match(body, /<link rel="canonical" href="https:\/\/mre.to\/plain">/);
+    }
+    // Crawler visits aren't clicks.
+    await settle();
+    assert.equal((await stats('plain')).total, 0);
   });
 
   test('expired links are gone', async () => {

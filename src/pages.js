@@ -67,7 +67,9 @@ export function unlockPage({ error } = {}) {
 }
 
 // For crawlers only. `target` is null for password-protected links, so the
-// destination never leaks into a preview.
+// destination never leaks into a preview. The short link is the canonical URL
+// and there's no meta refresh, so crawlers that follow redirects (LinkedIn,
+// Facebook) keep linking to the short link instead of the destination.
 export function previewPage({ preview = {}, shortUrl, target }) {
   const title = preview.title || (target ? new URL(target).hostname : 'Protected link');
   const tags = [
@@ -92,7 +94,7 @@ export function previewPage({ preview = {}, shortUrl, target }) {
     .filter(([, , content]) => content)
     .map(([attr, name, content]) => `<meta ${attr}="${name}" content="${e(content)}">\n`)
     .join('');
-  const refresh = target ? `<meta http-equiv="refresh" content="0;url=${e(target)}">\n` : '';
+  const canonical = `<link rel="canonical" href="${e(shortUrl)}">\n`;
   const body = target ? `<p><a href="${e(target)}">${e(title)}</a></p>` : `<p>${e(title)}</p>`;
-  return layout(title, body, tags + refresh);
+  return layout(title, body, tags + canonical);
 }

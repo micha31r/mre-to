@@ -13,6 +13,7 @@ function pngHeader(width, height) {
   return b;
 }
 
+const SLACKBOT = 'Slackbot-LinkExpanding 1.0 (+https://api.slack.com/robots)';
 const IMESSAGE = 'Mozilla/5.0 (Macintosh) facebookexternalhit/1.1 Facebot Twitterbot/1.0';
 const DESTINATION = `<!doctype html><html><head>
   <title>Fallback &amp; title</title>
@@ -40,8 +41,8 @@ async function create(link) {
   assert.equal(res.status, 201, await res.clone().text());
 }
 
-async function crawl(path) {
-  return (await app(new Request(`https://mre.to${path}`, { headers: { 'user-agent': IMESSAGE } }))).text();
+async function crawl(path, ua = IMESSAGE) {
+  return (await app(new Request(`https://mre.to${path}`, { headers: { 'user-agent': ua } }))).text();
 }
 
 const meta = (html, name) => html.match(new RegExp(`<meta (?:property|name)="${name}" content="([^"]*)">`))?.[1];
@@ -76,10 +77,10 @@ test('a custom image replaces the destination image; "no image" removes it', asy
   assert.equal(meta(none, 'twitter:card'), 'summary');
 });
 
-test("the destination's preview and image size are cached, and links without overrides never fetch them", async () => {
+test("the destination's preview and image size are cached, and plain redirects never fetch them", async () => {
   await create({ slug: 'plain', url: 'https://example.com/plain' });
   await create({ slug: 'c', url: 'https://example.com/post', preview: { title: 'x' } });
-  await crawl('/plain');
+  await crawl('/plain', SLACKBOT); // Slack follows the redirect itself
   await crawl('/c');
   await crawl('/c');
   assert.deepEqual(fetches, ['https://example.com/post', 'https://example.com/cover.png']);
