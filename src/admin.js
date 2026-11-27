@@ -113,7 +113,17 @@ export async function handleAdmin(request, url, path, ctx) {
 
   // Clears all click data (keeps the links). Hourly and visitor keys only
   // exist for the last few days, so those days are enough.
+  // Needs the admin password again (not the authenticator code), since it
+  // can't be undone. Shares sign-in's attempt limit. A wrong password is a
+  // 403, not a 401, so the page doesn't treat it as being signed out.
   if (route === 'reset-stats' && method === 'POST') {
+    if (!ctx.devNoPassword) {
+      if (!(await underRateLimit(redis, `login:${clientIp(request)}`, 10, 15 * 60))) {
+        return json({ error: 'Too many attempts. Try again in 15 minutes.' }, 429);
+      }
+      const { password } = await readJson(request);
+      if (!(await checkPassword(env, password))) return json({ error: 'Wrong password.' }, 403);
+    }
     const days = [0, 1, 2, 3].map((n) => localTime(env, ctx.now() - n * 86400000).day);
     await resetStats(redis, days);
     return json({ ok: true });

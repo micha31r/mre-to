@@ -1,4 +1,4 @@
-import { AlertDialog, Button } from '@heroui/react';
+import { AlertDialog, Button, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { api } from './api.js';
 
@@ -6,15 +6,18 @@ import { api } from './api.js';
 export default function ResetStatsDialog({ onClose, onReset }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [password, setPassword] = useState('');
 
   async function confirm() {
+    if (!password || pending) return;
     setPending(true);
     setError('');
     try {
-      await api('reset-stats', { method: 'POST' });
+      await api('reset-stats', { method: 'POST', body: { password } });
       await onReset();
     } catch (err) {
       setError(err.message);
+      setPassword('');
       setPending(false);
     }
   }
@@ -29,13 +32,25 @@ export default function ResetStatsDialog({ onClose, onReset }) {
           </AlertDialog.Header>
           <AlertDialog.Body>
             <p>Clicks, visitors, sources and every other count go back to zero for all links. Your links stay as they are. This can't be undone.</p>
+            <form
+              className="mt-4"
+              onSubmit={(e) => {
+                e.preventDefault();
+                confirm();
+              }}
+            >
+              <TextField variant="secondary" type="password" value={password} onChange={setPassword} isInvalid={Boolean(error)} autoFocus>
+                <Label>Admin password</Label>
+                <Input variant="secondary" autoComplete="current-password" />
+              </TextField>
+            </form>
             {error && <p className="mt-2 text-sm text-danger">{error}</p>}
           </AlertDialog.Body>
           <AlertDialog.Footer>
             <Button variant="tertiary" onPress={onClose} isDisabled={pending}>
               Cancel
             </Button>
-            <Button variant="danger" onPress={confirm} isPending={pending}>
+            <Button variant="danger" onPress={confirm} isPending={pending} isDisabled={!password}>
               Reset stats
             </Button>
           </AlertDialog.Footer>

@@ -332,7 +332,11 @@ describe('admin', () => {
     await request('/x');
     await request('/');
     await settle();
-    const reset = await request('/admin/api/reset-stats', { method: 'POST', headers: { origin: ORIGIN } });
+    // Needs the admin password, not the authenticator code.
+    assert.equal((await request('/admin/api/reset-stats', { method: 'POST', headers: { origin: ORIGIN } })).status, 403);
+    assert.equal((await request('/admin/api/reset-stats', { method: 'POST', body: { password: 'nope' }, headers: { origin: ORIGIN } })).status, 403);
+    assert.equal((await stats('x')).total, 1);
+    const reset = await request('/admin/api/reset-stats', { method: 'POST', body: { password: 'hunter2' }, headers: { origin: ORIGIN } });
     assert.equal(reset.status, 200);
     const s = await stats('x');
     assert.equal(s.total, 0);
@@ -343,7 +347,14 @@ describe('admin', () => {
     await settle();
     assert.equal((await stats('x')).visitors, 1);
     cookie = '';
-    assert.equal((await request('/admin/api/reset-stats', { method: 'POST', headers: { origin: ORIGIN } })).status, 401);
+    assert.equal((await request('/admin/api/reset-stats', { method: 'POST', body: { password: 'hunter2' }, headers: { origin: ORIGIN } })).status, 401);
+  });
+
+  test('reset password attempts share the sign-in limit', async () => {
+    await login(); // 1 attempt
+    for (let i = 0; i < 9; i++) await request('/admin/api/reset-stats', { method: 'POST', body: { password: 'guess' }, headers: { origin: ORIGIN } });
+    const res = await request('/admin/api/reset-stats', { method: 'POST', body: { password: 'hunter2' }, headers: { origin: ORIGIN } });
+    assert.equal(res.status, 429);
   });
 
   test('validates slugs and destinations', async () => {
