@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { adminConfigured, checkPassword, clearSessionCookie, hasSession, sessionCookie } from './auth.js';
 import { clientIp, html, isHttps, json, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, buildLink, normalizeSlug, publicLink } from './links.js';
-import { createLink, deleteLink, getLink, getStats, listLinks, underRateLimit, updateLink } from './store.js';
+import { createLink, deleteLink, getLink, getRevision, getStats, listLinks, underRateLimit, updateLink } from './store.js';
 import { localTime } from './analytics.js';
 import { destinationMeta, imageInfo, imageWarning } from './meta.js';
 import { matchTotp } from './totp.js';
@@ -110,6 +110,9 @@ export async function handleAdmin(request, url, path, ctx) {
   if (!(await hasSession(request, env, ctx.now()))) return json({ error: 'Signed out.', ...signInOptions(env, ctx) }, 401);
 
   if (route === 'session' && method === 'GET') return json({ ok: true, origin: ctx.origin });
+
+  // One Redis read: the admin page polls this and reloads only when it changes.
+  if (route === 'revision' && method === 'GET') return json({ revision: await getRevision(redis) });
 
   // The destination's own preview, for the editor's preview card.
   if (route === 'meta' && method === 'GET') {

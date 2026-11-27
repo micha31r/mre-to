@@ -45,20 +45,21 @@ function useDebounced(value, ms) {
   return debounced;
 }
 
-export default function LinkEditor({ link, host, origin, onClose, onSaved, onDelete, onCopy }) {
+export default function LinkEditor({ link, host, origin, revision, onClose, onSaved, onDelete, onCopy }) {
   const isNew = !link;
   const isRoot = link?.slug === '';
   // Existing links open on Stats, so nothing gets edited by accident.
   const [tab, setTab] = useState(isNew ? 'details' : 'stats');
 
-  // Stats load once per dialog, so switching tabs doesn't refetch them.
+  // Stats load when the dialog opens and again when the revision changes (a
+  // click or edit somewhere); switching tabs doesn't refetch them.
   const [stats, setStats] = useState({ data: null, error: '' });
   useEffect(() => {
     if (isNew) return;
     api(`link?slug=${encodeURIComponent(link.slug)}`)
       .then((data) => setStats({ data: data.stats, error: '' }))
       .catch((err) => setStats({ data: null, error: err.message }));
-  }, [isNew, link]);
+  }, [isNew, link, revision]);
   const [error, setError] = useState('');
   const [pending, setPending] = useState(false);
 

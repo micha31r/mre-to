@@ -8,6 +8,14 @@
 //                              chart; expires after 3 days so it doesn't grow
 
 const INDEX = 'links';
+// Goes up on every click and every link change, so the admin page can check
+// one cheap key to know whether anything needs reloading.
+const REVISION = 'revision';
+const BUMP = ['INCR', REVISION];
+
+export async function getRevision(redis) {
+  return Number((await redis.command('GET', REVISION)) ?? 0);
+}
 const linkKey = (slug) => `link:${slug}`;
 const statsKey = (slug) => `stats:${slug}`;
 const hoursKey = (slug, day) => `hours:${slug}:${day}`;
@@ -22,7 +30,7 @@ export async function getLink(redis, slug) {
 export async function createLink(redis, link) {
   const ok = await redis.command('SET', linkKey(link.slug), JSON.stringify(link), 'NX');
   if (!ok) return false;
-  await redis.command('ZADD', INDEX, link.createdAt, link.slug);
+  await redis.pipeline([['ZADD', INDEX, link.createdAt, link.slug], BUMP]);
   return true;
 }
 
@@ -34,6 +42,7 @@ export async function updateLink(redis, previousSlug, link) {
     await redis.pipeline([
       ['SET', linkKey(link.slug), value],
       ['ZADD', INDEX, link.createdAt, link.slug],
+      BUMP,
     ]);
     return true;
   }
@@ -43,6 +52,7 @@ export async function updateLink(redis, previousSlug, link) {
     ['DEL', linkKey(previousSlug), statsKey(link.slug)],
     ['ZREM', INDEX, previousSlug],
     ['ZADD', INDEX, link.createdAt, link.slug],
+    BUMP,
   ]);
   if (hasStats) await redis.command('RENAME', statsKey(previousSlug), statsKey(link.slug));
   return true;
@@ -52,6 +62,7 @@ export async function deleteLink(redis, slug) {
   await redis.pipeline([
     ['DEL', linkKey(slug), statsKey(slug)],
     ['ZREM', INDEX, slug],
+    BUMP,
   ]);
 }
 
@@ -80,6 +91,7 @@ export async function recordClick(redis, slug, { now, day, hour, referrer, count
     ['HINCRBY', key, `r:${referrer}`, 1],
     ['HINCRBY', key, `g:${country}`, 1],
     ['HSET', key, 'last', now],
+    BUMP,
     ['HINCRBY', hoursKey(slug, day), hour, 1],
     ['EXPIRE', hoursKey(slug, day), HOURS_TTL_SECONDS],
   ];

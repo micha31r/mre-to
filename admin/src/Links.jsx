@@ -23,6 +23,35 @@ export default function Links({ origin, theme, setTheme }) {
     load().catch((err) => toast.danger(err.message));
   }, [load]);
 
+  // Live updates: every 10 seconds (while the tab is visible) ask for the
+  // revision, one Redis read, and reload only when it has changed.
+  const [revision, setRevision] = useState(null);
+  useEffect(() => {
+    let last = null;
+    let busy = false;
+    async function check() {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const { revision: next } = await api('revision');
+        if (last !== null && next !== last) await load();
+        last = next;
+        setRevision(next);
+      } catch {
+        // Offline or signed out: the next check tries again.
+      } finally {
+        busy = false;
+      }
+    }
+    check();
+    const timer = setInterval(check, 10_000);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
+  }, [load]);
+
   // `params` is added as the query: { code } for a share code, or UTM tags.
   async function copy(slug, params = {}) {
     const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
@@ -219,6 +248,7 @@ export default function Links({ origin, theme, setTheme }) {
 
       {editing && (
         <LinkEditor
+          revision={revision}
           link={editing.link}
           host={host}
           origin={origin}

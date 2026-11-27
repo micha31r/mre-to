@@ -270,6 +270,26 @@ describe('admin', () => {
     ]);
   });
 
+  test('the revision goes up on clicks and link changes, not on crawler visits', async () => {
+    await login();
+    const revision = async () => (await (await request('/admin/api/revision')).json()).revision;
+    assert.equal(await revision(), 0);
+    await create({ slug: 'r', url: 'example.com' });
+    assert.equal(await revision(), 1);
+    await request('/r');
+    await settle();
+    assert.equal(await revision(), 2);
+    await request('/r', { ua: SLACKBOT });
+    await settle();
+    assert.equal(await revision(), 2);
+    await request('/admin/api/link?slug=r', { method: 'PUT', body: { slug: 'r2', url: 'example.com' }, headers: { origin: ORIGIN } });
+    assert.equal(await revision(), 3);
+    await request('/admin/api/link?slug=r2', { method: 'DELETE', headers: { origin: ORIGIN } });
+    assert.equal(await revision(), 4);
+    cookie = '';
+    assert.equal((await request('/admin/api/revision')).status, 401);
+  });
+
   test('validates slugs and destinations', async () => {
     await login();
     assert.equal((await create({ slug: 'admin/x', url: 'https://example.com' })).status, 400);
