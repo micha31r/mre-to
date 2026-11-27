@@ -142,7 +142,7 @@ export default function Links({ origin, theme, setTheme }) {
                   <li key={item.id} className="flex flex-col gap-2 px-4 py-3">
                     <button
                       type="button"
-                      className="flex min-w-0 flex-col gap-0.5 rounded-lg text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      className="flex min-w-0 cursor-pointer flex-col gap-0.5 rounded-lg text-start outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       onClick={() => setEditing({ link: item.link })}
                     >
                       <span className="flex items-start justify-between gap-3">
@@ -182,7 +182,7 @@ export default function Links({ origin, theme, setTheme }) {
                 </Table.Header>
                 <Table.Body items={rows} renderEmptyState={() => empty}>
                   {(item) => (
-                    <Table.Row id={item.id}>
+                    <Table.Row id={item.id} className="cursor-pointer" /* clicking a row opens it */>
                       <Table.Cell>
                         <div className="flex flex-wrap gap-1.5">
                           <LinkChips link={item.link} />
