@@ -1,7 +1,7 @@
 // Everything a visitor can hit: mre.to/<slug>, and mre.to/ itself.
 
 import { trackClick } from './analytics.js';
-import { isBot } from './bots.js';
+import { isBot, isCountableVisit } from './bots.js';
 import { verifyPassword } from './crypto.js';
 import { clientIp, html, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, MAX_SLUG_LENGTH, normalizeSlug } from './links.js';
@@ -68,7 +68,7 @@ export async function handleVisit(request, url, path, ctx) {
   }
 
   const response = redirect(target);
-  if (!bot && method === 'GET' && ctx.redis) trackClick({ ...visit, response });
+  if (!bot && method === 'GET' && ctx.redis && isCountableVisit(request)) trackClick({ ...visit, response });
   return response;
 }
 
@@ -87,6 +87,6 @@ async function unlock(link, { request, slug, ctx, ...visit }) {
   }
   // 303 so the browser follows with a GET.
   const response = redirect(visit.target, 303);
-  trackClick({ request, slug, ctx, ...visit, response });
+  if (isCountableVisit(request)) trackClick({ request, slug, ctx, ...visit, response });
   return response;
 }

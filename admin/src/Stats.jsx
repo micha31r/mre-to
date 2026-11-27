@@ -21,8 +21,9 @@ export default function Stats({ stats, error, codes = [] }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
         <Figure label="Total clicks" value={stats.total.toLocaleString()} />
+        <Figure label="Visitors" value={(stats.visitors ?? 0).toLocaleString()} title="Each person counts once per day" />
         <Figure label="Today" value={clicksToday.toLocaleString()} />
         <Figure label="Last click" value={stats.lastClick ? ago(stats.lastClick, 'short') : '–'} title={stats.lastClick ? dateTime(stats.lastClick) : undefined} />
       </div>

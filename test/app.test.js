@@ -28,7 +28,7 @@ async function settle() {
 }
 
 function request(path, { method = 'GET', ua = BROWSER, headers = {}, body, form } = {}) {
-  const init = { method, headers: { 'user-agent': ua, 'x-forwarded-proto': 'https', host: 'mre.to', ...headers } };
+  const init = { method, headers: { 'user-agent': ua, 'accept-language': 'en-AU', 'x-forwarded-proto': 'https', host: 'mre.to', ...headers } };
   if (cookie) init.headers.cookie = cookie;
   if (body !== undefined) {
     init.body = JSON.stringify(body);
@@ -288,6 +288,62 @@ describe('admin', () => {
     assert.equal(await revision(), 4);
     cookie = '';
     assert.equal((await request('/admin/api/revision')).status, 401);
+  });
+
+  test("doesn't count scanners, prefetches or clients without Accept-Language, but still redirects them", async () => {
+    await login();
+    await create({ slug: 's', url: 'example.com' });
+    const cases = [
+      { headers: { 'accept-language': '' } },
+      { headers: { 'sec-purpose': 'prefetch' } },
+      { headers: { 'sec-fetch-dest': 'empty', 'sec-fetch-mode': 'cors' } },
+      { ua: 'Mozilla/5.0 (Windows NT 10.0; Microsoft Outlook 16.0; ms-office; MSOffice 16)' },
+      { ua: 'Mozilla/5.0 Proofpoint URL Defense' },
+    ];
+    for (const c of cases) assert.equal((await request('/s', c)).status, 302, JSON.stringify(c));
+    await request('/s', { headers: { 'sec-fetch-dest': 'document', 'sec-fetch-mode': 'navigate' } }); // a real browser
+    await settle();
+    assert.equal((await stats('s')).total, 1);
+  });
+
+  test('counts each visitor once per link per day, next to total clicks', async () => {
+    await login();
+    await create({ slug: 'v', url: 'example.com' });
+    const as = (ip, ua = BROWSER) => request('/v', { ua, headers: { 'x-forwarded-for': ip } });
+    await as('1.1.1.1');
+    await as('1.1.1.1');
+    await as('1.1.1.1', 'Mozilla/5.0 (Macintosh) Safari/605.1.15');
+    await as('2.2.2.2');
+    await settle();
+    let s = await stats('v');
+    assert.equal(s.total, 4);
+    assert.equal(s.visitors, 3);
+    assert.deepEqual(s.dailyVisitors, { '2026-11-27': 3 });
+    clock += 86400000; // next day: the same person counts again
+    await as('1.1.1.1');
+    await settle();
+    s = await stats('v');
+    assert.equal(s.visitors, 4);
+  });
+
+  test('reset clears every link\'s stats but keeps the links', async () => {
+    await login();
+    await create({ slug: 'x', url: 'example.com' });
+    await request('/x');
+    await request('/');
+    await settle();
+    const reset = await request('/admin/api/reset-stats', { method: 'POST', headers: { origin: ORIGIN } });
+    assert.equal(reset.status, 200);
+    const s = await stats('x');
+    assert.equal(s.total, 0);
+    assert.deepEqual(s.hourly, {});
+    assert.equal((await stats('')).total, 0);
+    assert.equal((await request('/x')).status, 302);
+    // Visitors start over too.
+    await settle();
+    assert.equal((await stats('x')).visitors, 1);
+    cookie = '';
+    assert.equal((await request('/admin/api/reset-stats', { method: 'POST', headers: { origin: ORIGIN } })).status, 401);
   });
 
   test('validates slugs and destinations', async () => {

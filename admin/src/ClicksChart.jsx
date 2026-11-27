@@ -1,4 +1,4 @@
-import { Card, ToggleButton, ToggleButtonGroup } from '@heroui/react';
+import { Card, ToggleButton, ToggleButtonGroup, Tooltip } from '@heroui/react';
 import { useState } from 'react';
 
 // [id, button label, accessible label]
@@ -22,6 +22,7 @@ function buckets(range, stats) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const daily = (d) => stats.daily[dayKey(d)] || 0;
+  const visitorsOn = (d) => stats.dailyVisitors?.[dayKey(d)] || 0;
 
   if (range === 'today') {
     return Array.from({ length: 24 }, (_, h) => {
@@ -35,7 +36,7 @@ function buckets(range, stats) {
     const n = range === '7d' ? 7 : 30;
     return Array.from({ length: n }, (_, i) => {
       const d = addDays(today, i - n + 1);
-      return { key: dayKey(d), count: daily(d), label: fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }), axis: fmt(d, { day: 'numeric', month: 'short' }) };
+      return { key: dayKey(d), count: daily(d), visitors: visitorsOn(d), label: fmt(d, { weekday: 'short', day: 'numeric', month: 'short' }), axis: fmt(d, { day: 'numeric', month: 'short' }) };
     });
   }
 
@@ -45,25 +46,57 @@ function buckets(range, stats) {
       const end = addDays(today, (i - weeks + 1) * 7);
       const start = addDays(end, -6);
       let count = 0;
-      for (let d = start; d <= end; d = addDays(d, 1)) count += daily(d);
-      return { key: dayKey(start), count, label: `Week of ${fmt(start, { day: 'numeric', month: 'short' })}`, axis: fmt(start, { day: 'numeric', month: 'short' }) };
+      let visitors = 0;
+      for (let d = start; d <= end; d = addDays(d, 1)) {
+        count += daily(d);
+        visitors += visitorsOn(d);
+      }
+      return { key: dayKey(start), count, visitors, label: `Week of ${fmt(start, { day: 'numeric', month: 'short' })}`, axis: fmt(start, { day: 'numeric', month: 'short' }) };
     });
   }
 
   // Months: sum the daily counts by YYYY-MM.
   const months = range === '1y' ? 12 : 24;
   const byMonth = {};
+  const visitorsByMonth = {};
   for (const [day, n] of Object.entries(stats.daily)) byMonth[day.slice(0, 7)] = (byMonth[day.slice(0, 7)] || 0) + n;
+  for (const [day, n] of Object.entries(stats.dailyVisitors ?? {})) visitorsByMonth[day.slice(0, 7)] = (visitorsByMonth[day.slice(0, 7)] || 0) + n;
   return Array.from({ length: months }, (_, i) => {
     const d = new Date(today.getFullYear(), today.getMonth() - months + 1 + i, 1);
     const key = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
-    return { key, count: byMonth[key] || 0, label: fmt(d, { month: 'long', year: 'numeric' }), axis: fmt(d, { month: 'short', year: '2-digit' }) };
+    return { key, count: byMonth[key] || 0, visitors: visitorsByMonth[key] || 0, label: fmt(d, { month: 'long', year: 'numeric' }), axis: fmt(d, { month: 'short', year: '2-digit' }) };
   });
 }
 
+// The chosen range is remembered in this browser.
+const RANGE_KEY = 'mre:clicks-range';
+function savedRange() {
+  try {
+    const saved = localStorage.getItem(RANGE_KEY);
+    return RANGES.some(([id]) => id === saved) ? saved : '30d';
+  } catch {
+    return '30d';
+  }
+}
+
+const plural = (n, word) => `${n.toLocaleString()} ${word}${n === 1 ? '' : 's'}`;
+const barSummary = (b) => [plural(b.count, 'click'), b.visitors !== undefined && plural(b.visitors, 'visitor')].filter(Boolean).join(' · ');
+
 export default function ClicksChart({ stats, className }) {
-  const [range, setRange] = useState('30d');
+  const [range, setRangeState] = useState(savedRange);
+  const setRange = (next) => {
+    setRangeState(next);
+    setActive(null);
+    try {
+      localStorage.setItem(RANGE_KEY, next);
+    } catch {
+      // Private mode etc.: just not remembered.
+    }
+  };
+  // The tapped bar (touch screens have no hover), shown in the header line.
+  const [active, setActive] = useState(null);
   const bars = buckets(range, stats);
+  const activeBar = bars.find((b) => b.key === active);
   const max = Math.max(1, ...bars.map((b) => b.count));
   const total = bars.reduce((n, b) => n + b.count, 0);
   const [, , rangeLabel] = RANGES.find(([id]) => id === range);
@@ -74,7 +107,7 @@ export default function ClicksChart({ stats, className }) {
         <div>
           <Card.Title className="text-sm">Clicks</Card.Title>
           <Card.Description className="text-xs">
-            {total.toLocaleString()} · {rangeLabel.toLowerCase()}
+            {activeBar ? `${activeBar.label} · ${barSummary(activeBar)}` : `${total.toLocaleString()} · ${rangeLabel.toLowerCase()}`}
           </Card.Description>
         </div>
         {/* Its own full-width row on phones, where it doesn't fit beside the title. */}
@@ -98,14 +131,25 @@ export default function ClicksChart({ stats, className }) {
         </ToggleButtonGroup>
       </Card.Header>
       <Card.Content>
-        <div className={`flex h-28 items-end ${bars.length > 20 ? 'gap-0.5' : 'gap-1.5'}`} role="img" aria-label={`Clicks, ${rangeLabel}: ${total} in total`}>
+        <div className={`flex h-28 ${bars.length > 20 ? 'gap-0.5' : 'gap-1.5'}`} aria-label={`Clicks, ${rangeLabel}: ${total} in total`}>
           {bars.map((b) => (
-            <div
-              key={b.key}
-              title={`${b.label}: ${b.count.toLocaleString()}`}
-              className={`flex-1 rounded-sm ${b.count ? 'bg-accent' : 'bg-default'}`}
-              style={{ height: `${Math.max(4, (b.count / max) * 100)}%` }}
-            />
+            // The whole column is the hover/tap target, not just the bar.
+            <Tooltip key={b.key} delay={0} closeDelay={0}>
+              <Tooltip.Trigger
+                className="flex h-full flex-1 items-end"
+                aria-label={`${b.label}: ${barSummary(b)}`}
+                onClick={() => setActive(active === b.key ? null : b.key)}
+              >
+                <div
+                  className={`w-full rounded-sm ${b.count ? 'bg-accent' : 'bg-default'} ${active === b.key ? 'opacity-70' : ''}`}
+                  style={{ height: `${Math.max(4, (b.count / max) * 100)}%` }}
+                />
+              </Tooltip.Trigger>
+              <Tooltip.Content>
+                <p className="font-medium">{b.label}</p>
+                <p>{barSummary(b)}</p>
+              </Tooltip.Content>
+            </Tooltip>
           ))}
         </div>
         <div className="mt-2 flex justify-between text-xs text-muted">

@@ -45,23 +45,36 @@ export function localTime(env, now) {
   }
 }
 
+// An anonymous ID for "this visitor, today": a hash of the IP address and
+// user agent, keyed with SESSION_SECRET and the date. It changes every day,
+// can't be turned back into an IP, and is only kept for 2 days (store.js).
+export async function visitorId(env, request, day) {
+  const ip = (request.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  const ua = request.headers.get('user-agent') ?? '';
+  const data = new TextEncoder().encode(`${env.SESSION_SECRET ?? ''}|${day}|${ip}|${ua}`);
+  const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
+  return Array.from(hash.slice(0, 8), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
 export function trackClick({ request, url, response, slug, shortUrl, target, ctx }) {
   const { env, redis, waitUntil } = ctx;
   const now = ctx.now();
   const country = request.headers.get('x-vercel-ip-country') || '??';
   const { source, medium, campaign, term, content } = trafficSource(request, url);
 
+  const time = localTime(env, now);
   waitUntil(
-    recordClick(redis, slug, {
+    visitorId(env, request, time.day).then((visitor) => recordClick(redis, slug, {
+      visitor,
       now,
-      ...localTime(env, now),
+      ...time,
       referrer: referrerHost(request),
       country,
       source,
       campaign,
       term,
       content,
-    }).catch((err) => console.error('Failed to record click', err)),
+    })).catch((err) => console.error('Failed to record click', err)),
   );
 
   const measurementId = env.GA_MEASUREMENT_ID;

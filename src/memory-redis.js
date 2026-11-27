@@ -48,6 +48,11 @@ export function createMemoryRedis() {
       data.set(to, e);
       return 'OK';
     },
+    SADD: ([k, ...members]) => {
+      let e = entry(k);
+      if (!e) data.set(k, (e = { value: new Set() }));
+      return members.filter((m) => !e.value.has(m) && e.value.add(m)).length;
+    },
     HINCRBY: ([k, f, by]) => {
       const h = hash(k);
       const n = Number(h.get(f) ?? 0) + Number(by);

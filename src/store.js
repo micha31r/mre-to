@@ -6,6 +6,9 @@
 //                 s:<source>, c:<campaign>, k:<keyword>, n:<ad content>
 //   hours:<slug>:<YYYY-MM-DD>  hash of hour (0-23) → clicks, for the "Today"
 //                              chart; expires after 3 days so it doesn't grow
+//   seen:<slug>:<YYYY-MM-DD>   set of anonymous visitor IDs (analytics.js),
+//                              expires after 2 days; stats then get
+//                              v:<YYYY-MM-DD> and visitors (once per day each)
 
 const INDEX = 'links';
 // Goes up on every click and every link change, so the admin page can check
@@ -20,6 +23,9 @@ const linkKey = (slug) => `link:${slug}`;
 const statsKey = (slug) => `stats:${slug}`;
 const hoursKey = (slug, day) => `hours:${slug}:${day}`;
 const HOURS_TTL_SECONDS = 3 * 24 * 60 * 60;
+// Visitor IDs seen per link per day, to count each visitor once a day.
+const seenKey = (slug, day) => `seen:${slug}:${day}`;
+const SEEN_TTL_SECONDS = 2 * 24 * 60 * 60;
 
 export async function getLink(redis, slug) {
   const raw = await redis.command('GET', linkKey(slug));
@@ -83,9 +89,11 @@ export async function listLinks(redis) {
     .filter(Boolean);
 }
 
-export async function recordClick(redis, slug, { now, day, hour, referrer, country, source, campaign, term, content }) {
+export async function recordClick(redis, slug, { now, day, hour, visitor, referrer, country, source, campaign, term, content }) {
   const key = statsKey(slug);
   const commands = [
+    ['SADD', seenKey(slug, day), visitor ?? 'unknown'],
+    ['EXPIRE', seenKey(slug, day), SEEN_TTL_SECONDS],
     ['HINCRBY', key, 'total', 1],
     ['HINCRBY', key, `d:${day}`, 1],
     ['HINCRBY', key, `r:${referrer}`, 1],
@@ -99,7 +107,22 @@ export async function recordClick(redis, slug, { now, day, hour, referrer, count
   if (campaign) commands.push(['HINCRBY', key, `c:${campaign}`, 1]);
   if (term) commands.push(['HINCRBY', key, `k:${term}`, 1]);
   if (content) commands.push(['HINCRBY', key, `n:${content}`, 1]);
-  await redis.pipeline(commands);
+  const [firstVisitToday] = await redis.pipeline(commands);
+  if (firstVisitToday) {
+    await redis.pipeline([
+      ['HINCRBY', key, `v:${day}`, 1],
+      ['HINCRBY', key, 'visitors', 1],
+    ]);
+  }
+}
+
+// Deletes every link's click data (counts, hourly counts, visitor IDs),
+// keeping the links. `days` are the recent days whose hourly and visitor
+// keys may still exist.
+export async function resetStats(redis, days) {
+  const slugs = [...new Set([...(await redis.command('ZRANGE', INDEX, 0, -1)), ''])];
+  const keys = slugs.flatMap((slug) => [statsKey(slug), ...days.flatMap((day) => [hoursKey(slug, day), seenKey(slug, day)])]);
+  await redis.pipeline([['DEL', ...keys], BUMP]);
 }
 
 // `today` is the owner's current day (YYYY-MM-DD), for the hourly counts.
@@ -110,12 +133,13 @@ export async function getStats(redis, slug, { today } = {}) {
   ]);
   const hourly = {};
   for (let i = 0; i < hours.length; i += 2) hourly[hours[i]] = Number(hours[i + 1]);
-  const stats = { total: 0, lastClick: null, today, hourly, daily: {}, referrers: {}, countries: {}, sources: {}, campaigns: {}, keywords: {}, content: {} };
-  const groups = { d: 'daily', r: 'referrers', g: 'countries', s: 'sources', c: 'campaigns', k: 'keywords', n: 'content' };
+  const stats = { total: 0, visitors: 0, lastClick: null, today, hourly, daily: {}, dailyVisitors: {}, referrers: {}, countries: {}, sources: {}, campaigns: {}, keywords: {}, content: {} };
+  const groups = { d: 'daily', v: 'dailyVisitors', r: 'referrers', g: 'countries', s: 'sources', c: 'campaigns', k: 'keywords', n: 'content' };
   for (let i = 0; i < flat.length; i += 2) {
     const field = flat[i];
     const value = Number(flat[i + 1]);
     if (field === 'total') stats.total = value;
+    else if (field === 'visitors') stats.visitors = value;
     else if (field === 'last') stats.lastClick = value;
     else {
       const group = groups[field.slice(0, 1)];

@@ -5,6 +5,7 @@ import { api } from './api.js';
 import DeleteDialog from './DeleteDialog.jsx';
 import { ago, dateTime } from './format.js';
 import LinkEditor from './LinkEditor.jsx';
+import ResetStatsDialog from './ResetStatsDialog.jsx';
 import ThemeToggle from './ThemeToggle.jsx';
 
 export default function Links({ origin, theme, setTheme }) {
@@ -13,6 +14,7 @@ export default function Links({ origin, theme, setTheme }) {
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState(null); // { link } to edit, { link: null } for a new one
   const [deleting, setDeleting] = useState(null);
+  const [resetting, setResetting] = useState(false);
 
   const load = useCallback(async () => {
     const data = await api('links');
@@ -243,7 +245,24 @@ export default function Links({ origin, theme, setTheme }) {
               </Table.Content>
             </Table.ScrollContainer>
           </Table>
+
+          <div className="flex justify-end">
+            <Button variant="ghost" size="sm" className="text-danger" onPress={() => setResetting(true)}>
+              Reset all stats
+            </Button>
+          </div>
         </>
+      )}
+
+      {resetting && (
+        <ResetStatsDialog
+          onClose={() => setResetting(false)}
+          onReset={async () => {
+            setResetting(false);
+            await load();
+            toast.success('All stats reset');
+          }}
+        />
       )}
 
       {editing && (

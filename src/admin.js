@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { adminConfigured, checkPassword, clearSessionCookie, hasSession, sessionCookie } from './auth.js';
 import { clientIp, html, isHttps, json, redirect } from './http.js';
 import { DEFAULT_ROOT_URL, buildLink, normalizeSlug, publicLink } from './links.js';
-import { createLink, deleteLink, getLink, getRevision, getStats, listLinks, underRateLimit, updateLink } from './store.js';
+import { createLink, deleteLink, getLink, getRevision, getStats, listLinks, resetStats, underRateLimit, updateLink } from './store.js';
 import { localTime } from './analytics.js';
 import { destinationMeta, imageInfo, imageWarning } from './meta.js';
 import { matchTotp } from './totp.js';
@@ -110,6 +110,14 @@ export async function handleAdmin(request, url, path, ctx) {
   if (!(await hasSession(request, env, ctx.now()))) return json({ error: 'Signed out.', ...signInOptions(env, ctx) }, 401);
 
   if (route === 'session' && method === 'GET') return json({ ok: true, origin: ctx.origin });
+
+  // Clears all click data (keeps the links). Hourly and visitor keys only
+  // exist for the last few days, so those days are enough.
+  if (route === 'reset-stats' && method === 'POST') {
+    const days = [0, 1, 2, 3].map((n) => localTime(env, ctx.now() - n * 86400000).day);
+    await resetStats(redis, days);
+    return json({ ok: true });
+  }
 
   // One Redis read: the admin page polls this and reloads only when it changes.
   if (route === 'revision' && method === 'GET') return json({ revision: await getRevision(redis) });
