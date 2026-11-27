@@ -288,7 +288,16 @@ export default function LinkEditor({ link, host, origin, revision, onClose, onSa
         {isProtected && (
           <TextField variant="secondary" value={password} onChange={setPassword} type="password">
             <Label>Link password</Label>
-            <Input variant="secondary" autoComplete="new-password" placeholder={link?.protected ? 'Leave blank to keep the current password' : ''} />
+            {/* A password for visitors, not an account: keep password managers from saving or filling it. */}
+            <Input
+              variant="secondary"
+              autoComplete="off"
+              data-bwignore="true"
+              data-1p-ignore="true"
+              data-lpignore="true"
+              data-form-type="other"
+              placeholder={link?.protected ? 'Leave blank to keep the current password' : ''}
+            />
           </TextField>
         )}
       </div>

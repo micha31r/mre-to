@@ -3,29 +3,9 @@
 
 import { escapeHtml as e } from './http.js';
 
-const STYLE = `
-  *, *::before, *::after { box-sizing: border-box; }
-  :root { color-scheme: light dark; --bg: #fff; --fg: #000; --muted: #6b6b6b; --line: #d4d4d4; --error: #c62828; }
-  @media (prefers-color-scheme: dark) { :root { --bg: #0e0e0e; --fg: #f2f2f2; --muted: #9a9a9a; --line: #3a3a3a; --error: #ef8b8b; } }
-  html, body { margin: 0; }
-  body {
-    min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center;
-    padding: 48px 24px; background: var(--bg); color: var(--fg); text-align: center;
-    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
-    font-size: 20px; line-height: 1.45; -webkit-font-smoothing: antialiased;
-  }
-  main { width: 100%; max-width: 22em; }
-  p { margin: 0 0 1.2em; text-wrap: balance; }
-  p:last-child { margin-bottom: 0; }
-  .muted { color: var(--muted); }
-  a { color: inherit; }
-  form { display: flex; flex-direction: column; gap: 12px; }
-  input, button { font: inherit; font-size: 18px; padding: 12px 14px; border-radius: 10px; }
-  input { border: 1px solid var(--line); background: transparent; color: inherit; width: 100%; }
-  input:focus { outline: 2px solid var(--fg); outline-offset: 1px; }
-  button { border: 0; background: var(--fg); color: var(--bg); cursor: pointer; }
-  .error { color: var(--error); font-size: 16px; margin: 0; }
-`;
+// Styled by HeroUI's own stylesheet, built to /admin/assets/pages.css
+// (admin/src/pages.css), with the same markup HeroUI renders for the admin
+// sign-in card. No JavaScript beyond following the light/dark setting.
 
 function layout(title, body, head = '') {
   return `<!doctype html>
@@ -34,35 +14,53 @@ function layout(title, body, head = '') {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<link rel="icon" href="data:,">
+<link rel="icon" href="/admin/favicon.ico" sizes="48x48">
+<link rel="stylesheet" href="/admin/assets/pages.css">
 <title>${e(title)}</title>
-${head}<style>${STYLE}</style>
-</head>
-<body><main>${body}</main></body>
+<script>document.documentElement.className = document.documentElement.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';</script>
+${head}</head>
+<body class="bg-background text-foreground"><main class="grid min-h-dvh place-items-center p-4">${body}</main></body>
 </html>`;
 }
 
+// A HeroUI card: title, description, and optional content and footer.
+function card({ title, description, content = '', footer = '' }) {
+  return `<div class="card card--default w-full max-w-sm" data-slot="card">
+<div class="card__header" data-slot="card-header"><h3 class="card__title" data-slot="card-title">${e(title)}</h3>${description ? `<p class="card__description" data-slot="card-description">${e(description)}</p>` : ''}</div>
+${content ? `<div class="card__content flex flex-col gap-4" data-slot="card-content">${content}</div>` : ''}
+${footer ? `<div class="card__footer" data-slot="card-footer">${footer}</div>` : ''}
+</div>`;
+}
+
+const DANGER_ICON =
+  '<svg fill="none" height="16" role="presentation" viewBox="0 0 16 16" width="16" xmlns="http://www.w3.org/2000/svg" data-slot="alert-default-icon"><path clip-rule="evenodd" d="M8 13.5a5.5 5.5 0 1 0 0-11a5.5 5.5 0 0 0 0 11M8 15A7 7 0 1 0 8 1a7 7 0 0 0 0 14m1-4.5a1 1 0 1 1-2 0a1 1 0 0 1 2 0M8.75 5a.75.75 0 0 0-1.5 0v2.5a.75.75 0 0 0 1.5 0z" fill="currentColor" fill-rule="evenodd"></path></svg>';
+
+function dangerAlert(message) {
+  return `<div class="alert alert--danger" data-slot="alert-root" role="alert"><div class="alert__indicator" data-slot="alert-indicator">${DANGER_ICON}</div><div class="alert__content" data-slot="alert-content"><p class="alert__title" data-slot="alert-title">${e(message)}</p></div></div>`;
+}
+
 export function notFoundPage() {
-  return layout('Link not found', '<p>This short link doesn’t exist.</p><p class="muted">Check the address and try again.</p>');
+  return layout('Link not found', card({ title: 'Link not found', description: 'This short link doesn’t exist. Check the address and try again.' }));
 }
 
 export function expiredPage() {
-  return layout('Link expired', '<p>This link has expired.</p>');
+  return layout('Link expired', card({ title: 'Link expired', description: 'This link is no longer available.' }));
 }
 
 export function errorPage() {
-  return layout('Something went wrong', '<p>Something went wrong.</p><p class="muted">Try again in a moment.</p>');
+  return layout('Something went wrong', card({ title: 'Something went wrong', description: 'Try again in a moment.' }));
 }
 
 export function unlockPage({ error } = {}) {
+  const field = `<div data-slot="textfield" class="textfield" data-required="true"><label class="label" data-slot="label" for="password">Password</label><input id="password" class="input input--secondary" data-slot="input" type="password" name="password" autocomplete="current-password" required autofocus></div>`;
   return layout(
     'Password required',
-    `<p>This link is password protected.</p>
-<form method="post">
-  <input type="password" name="password" placeholder="Password" aria-label="Password" autocomplete="current-password" required autofocus>
-  ${error ? `<p class="error" role="alert">${e(error)}</p>` : ''}
-  <button type="submit">Continue</button>
-</form>`,
+    `<form method="post" class="contents">${card({
+      title: 'Password required',
+      description: 'This link is password protected.',
+      content: field + (error ? dangerAlert(error) : ''),
+      footer: '<button data-slot="button" class="button button--full-width button--md button--primary" type="submit">Continue</button>',
+    })}</form>`,
   );
 }
 
