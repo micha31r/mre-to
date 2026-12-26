@@ -6,6 +6,28 @@
 @source "./home_page.tsx";
 @source "./project_previews.tsx";
 
+/* The page grows when the smaller projects open. */
+@media (prefers-reduced-motion: no-preference) {
+  details {
+    interpolate-size: allow-keywords;
+  }
+
+  details::details-content {
+    height: 0;
+    opacity: 0;
+    overflow: clip;
+    transition:
+      height 0.5s,
+      opacity 0.5s,
+      content-visibility 0.5s allow-discrete;
+  }
+
+  details[open]::details-content {
+    height: auto;
+    opacity: 1;
+  }
+}
+
 @theme inline {
   --font-sans: "Inter Variable", system-ui, sans-serif;
   --color-background: var(--background);
@@ -17,6 +39,9 @@
   --color-separator: var(--separator);
   --color-focus: var(--focus);
   --color-accent: var(--accent);
+
+  /* Makes the lines of the text end between phrases. */
+  --container-text: 38.1875rem;
 }
 
 /* The colours of HeroUI in neutral gray, and a dark mode that is not black. The previews

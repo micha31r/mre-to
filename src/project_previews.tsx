@@ -129,14 +129,13 @@ function Widget() {
     <span className="grid h-9 place-items-center *:col-start-1 *:row-start-1">
       <Timed
         change="hidden"
-        className="h-2.5 w-11 rounded-full bg-neutral-900 dark:bg-neutral-950"
+        className="h-2.5 w-11 rounded-full bg-neutral-800 ring-1 ring-white/15"
         {...seconds}
       />
       <Timed
         change="grown"
-        className="grid h-9 w-26 place-items-center rounded-full bg-neutral-900
-          shadow-[inset_0_1.5px_1px_rgb(255_255_255/0.14),0_4px_12px_rgb(0_0_0/0.2)]
-          *:col-start-1 *:row-start-1 dark:bg-neutral-950"
+        className="grid h-9 w-26 place-items-center rounded-full bg-neutral-800
+          shadow-[0_4px_12px_rgb(0_0_0/0.2)] ring-1 ring-white/15 *:col-start-1 *:row-start-1"
         {...seconds}
       >
         <span className="flex gap-[3px]">

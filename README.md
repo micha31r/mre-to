@@ -17,7 +17,9 @@ To add a project:
 
 1. Build its preview in `src/project_previews.tsx`. A preview moves with the CSS
    in `src/project_previews.css`.
-2. Add the project to `src/projects.ts`.
+2. Add the project to `src/projects.ts`, with the sentence around its name.
+
+A smaller project only goes into the second list of `src/projects.ts`.
 
 ## Develop
 

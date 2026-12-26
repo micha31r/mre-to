@@ -1,4 +1,4 @@
-import { PROJECTS } from "./projects.ts";
+import { PROJECTS, SMALL_PROJECTS } from "./projects.ts";
 
 
 const PROFILES = [
@@ -7,9 +7,12 @@ const PROFILES = [
   { name: "Email", handle: "hey@michaelren.dev", link: "mailto:hey@michaelren.dev" },
 ];
 
-// As wide as makes the lines end between phrases.
 const TEXT_STYLE =
-  "mx-auto max-w-[23.5em] text-xl/relaxed tracking-tight text-pretty sm:text-[1.625rem]/relaxed";
+  "mx-auto max-w-text text-xl/relaxed tracking-tight text-pretty sm:text-[1.625rem]/relaxed";
+
+const LINK_STYLE =
+  "rounded-sm underline decoration-muted/50 underline-offset-4 outline-none " +
+  "hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus";
 
 /**
  * The home page, which is turned into HTML when the site is built and has no code in the
@@ -17,75 +20,123 @@ const TEXT_STYLE =
  */
 export function HomePage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-32">
-      <section className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
-        <h1 className="sr-only">Michael Ren</h1>
+    <main className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-32">
+      <h1 className="sr-only">Michael Ren</h1>
+      <div className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
         <p>
           Michael is a software engineer based in Melbourne, currently working at Microsoft.
         </p>
         <p>
           He moved to Australia from New&nbsp;Zealand in 2023 and graduated from the University of
-          Melbourne with a degree in Computer&nbsp;Science.
+          Melbourne with a degree in Computer&nbsp;Science. While there, he was president of
+          DSCubed, its data science society.
         </p>
         <p>
           Michael loves experimenting with new ideas and building for the people around him. He’s
           interested in agents, cloud, and graphic and interface design.
         </p>
-      </section>
-      <section className="pt-20 sm:pt-32">
-        <h2 className="sr-only">Projects</h2>
-        <div className="flex flex-col gap-4">
-          {PROJECTS.map((project) => (
-            <ProjectCard key={project.title} {...project} />
-          ))}
-        </div>
-      </section>
-      {/* The columns start at even steps, and the last one ends where the description does. */}
-      <section
-        className={`grid grid-cols-[1fr_max-content] gap-y-2 pt-20
-          sm:grid-cols-[1fr_1fr_max-content] sm:pt-32 ${TEXT_STYLE}`}
-      >
-        <h2 className="col-span-full text-muted sm:col-span-1">Socials</h2>
-        <ul className="col-span-2 grid grid-cols-subgrid">
-          {PROFILES.map(({ name, handle, link }) => (
-            <li key={name} className="col-span-full grid grid-cols-subgrid">
-              <a
-                className="group col-span-full grid grid-cols-subgrid rounded-md outline-none
-                  focus-visible:ring-2 focus-visible:ring-focus"
-                href={link}
-              >
-                <span>{name}</span>
-                <span
-                  className="text-muted decoration-muted/50 underline-offset-4
-                    group-hover:underline"
-                >
-                  {handle}
-                </span>
-              </a>
-            </li>
-          ))}
-        </ul>
-      </section>
+      </div>
+      {PROJECTS.map((project) => (
+        <Project key={project.name} {...project} />
+      ))}
+      <SmallProjects />
+      <Socials />
     </main>
   );
 }
 
-function ProjectCard({ title, text, link, Preview }: (typeof PROJECTS)[number]) {
+function Project({ before, name, after, link, Preview }: (typeof PROJECTS)[number]) {
   return (
-    <a
-      className="flex flex-col gap-5 rounded-3xl bg-default/80 p-4 text-lg tracking-tight
-        outline-none transition-colors hover:bg-default focus-visible:ring-2
-        focus-visible:ring-focus sm:gap-8 sm:p-8 md:flex-row-reverse md:items-end dark:bg-surface
-        dark:hover:bg-surface-secondary"
-      href={link}
-    >
-      <div className="md:w-3/5 md:shrink-0">
-        <Preview />
-      </div>
-      <div className="px-2 pb-2 sm:p-0 md:grow">
-        <h3 className="font-medium">{title}</h3>
-        <p className="text-balance text-muted">{text}</p>
-      </div>
-    </a>
+    <section className="pt-16 sm:pt-24">
+      <p className={TEXT_STYLE}>
+        {before}
+        <a className={LINK_STYLE} href={link}>
+          {name}
+        </a>
+        {after}
+      </p>
+      {/* The same link as in the text, for a mouse or a finger. */}
+      <a
+        aria-hidden
+        className="mt-8 block rounded-3xl bg-default/80 p-4 transition-colors hover:bg-default
+          sm:mt-12 sm:px-12 sm:py-14 dark:bg-surface dark:hover:bg-surface-secondary"
+        href={link}
+        tabIndex={-1}
+      >
+        <div className="mx-auto max-w-text">
+          <Preview />
+        </div>
+      </a>
+    </section>
+  );
+}
+
+function SmallProjects() {
+  return (
+    <section className="pt-16 sm:pt-24">
+      <p className={TEXT_STYLE}>
+        All three are live and open source, so anyone can try them or run their own.
+      </p>
+      <details className="group pt-8">
+        <summary
+          className={`cursor-pointer list-none outline-none [&::-webkit-details-marker]:hidden
+            ${TEXT_STYLE}`}
+        >
+          <span
+            className="inline-block rounded-full bg-default px-5 py-2.5 text-base font-medium
+              transition-colors group-has-focus-visible:ring-2 group-has-focus-visible:ring-focus
+              hover:bg-separator"
+          >
+            <span className="group-open:hidden">More projects</span>
+            <span className="hidden group-open:inline">Fewer projects</span>
+          </span>
+        </summary>
+        <ul className="grid gap-3 pt-8 sm:grid-cols-2">
+          {SMALL_PROJECTS.map(({ name, year, text, link }) => (
+            <li key={name}>
+              <a
+                className="block h-full rounded-2xl bg-default/80 p-5 text-base tracking-tight
+                  outline-none transition-colors hover:bg-default focus-visible:ring-2
+                  focus-visible:ring-focus dark:bg-surface dark:hover:bg-surface-secondary"
+                href={link}
+              >
+                <span className="flex justify-between font-medium">
+                  {name}
+                  <span className="font-normal text-muted tabular-nums">{year}</span>
+                </span>
+                <span className="block text-balance text-muted">{text}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </details>
+    </section>
+  );
+}
+
+function Socials() {
+  return (
+    <section className={`flex flex-col gap-x-16 gap-y-2 pt-20 sm:flex-row sm:pt-32 ${TEXT_STYLE}`}>
+      <h2 className="text-muted">Socials</h2>
+      <ul className="grid grid-cols-[max-content_max-content] gap-x-6">
+        {PROFILES.map(({ name, handle, link }) => (
+          <li key={name} className="col-span-full grid grid-cols-subgrid">
+            <a
+              className="group col-span-full grid grid-cols-subgrid rounded-md outline-none
+                focus-visible:ring-2 focus-visible:ring-focus"
+              href={link}
+            >
+              <span>{name}</span>
+              <span
+                className="text-muted decoration-muted/50 underline-offset-4
+                  group-hover:underline"
+              >
+                {handle}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
