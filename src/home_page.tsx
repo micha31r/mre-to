@@ -74,7 +74,7 @@ function SmallProjects() {
   return (
     <section className="pt-16 sm:pt-24">
       <p className={TEXT_STYLE}>
-        All three are live and open source, so you can try them or run your own.
+        All three are open source, so you can read the code or run your own.
       </p>
       <details className="group pt-8">
         <summary
