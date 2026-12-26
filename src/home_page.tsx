@@ -40,23 +40,23 @@ export function HomePage() {
           ))}
         </div>
       </section>
-      <section className={`flex flex-col gap-x-10 pt-20 sm:flex-row sm:pt-32 ${TEXT_STYLE}`}>
-        <h2 className="text-muted">Elsewhere</h2>
+      <section className={`flex flex-col gap-x-12 gap-y-2 pt-20 sm:flex-row sm:pt-32 ${TEXT_STYLE}`}>
+        <h2 className="text-muted">Socials</h2>
         <ul>
           {PROFILES.map(({ name, handle, link }) => (
             <li key={name}>
               <a
-                className="group rounded-md text-muted outline-none focus-visible:ring-2
+                className="group flex rounded-md outline-none focus-visible:ring-2
                   focus-visible:ring-focus"
                 href={link}
               >
+                <span className="w-[5em]">{name}</span>
                 <span
-                  className="text-foreground decoration-muted/50 underline-offset-4
+                  className="text-muted decoration-muted/50 underline-offset-4
                     group-hover:underline"
                 >
-                  {name}
+                  {handle}
                 </span>
-                , {handle}
               </a>
             </li>
           ))}
