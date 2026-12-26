@@ -1,59 +1,68 @@
 import { PROJECTS } from "./projects.ts";
 
 
+const PROFILES = [
+  { name: "GitHub", handle: "micha31r", link: "https://github.com/micha31r" },
+  { name: "LinkedIn", handle: "m-ren", link: "https://www.linkedin.com/in/m-ren/" },
+  { name: "Email", handle: "hey@michaelren.dev", link: "mailto:hey@michaelren.dev" },
+];
+
+// As wide as makes the lines end between phrases.
+const TEXT_STYLE =
+  "mx-auto max-w-[23.5em] text-xl/relaxed tracking-tight text-pretty sm:text-[1.625rem]/relaxed";
+
 /**
  * The home page, which is turned into HTML when the site is built and has no code in the
  * browser.
  */
 export function HomePage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-      <section
-        className="flex max-w-3xl flex-col gap-6 text-xl tracking-tight text-pretty sm:text-2xl"
-      >
-        <img alt="" className="size-14" height={56} src="/src/icon.png" width={56} />
+    <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-32">
+      <section className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
         <h1 className="sr-only">Michael Ren</h1>
         <p>
-          Michael is a software engineer based in Melbourne, currently working at Microsoft and
-          building <TextLink href="https://heybloom.co">Bloom</TextLink>.
+          Michael is a software engineer based in Melbourne, currently working at Microsoft.
         </p>
         <p>
-          He moved to Australia from New Zealand in 2023 and graduated from the University of
-          Melbourne with a degree in Computer Science.
+          He moved to Australia from New&nbsp;Zealand in 2023 and graduated from the University of
+          Melbourne with a degree in Computer&nbsp;Science.
         </p>
         <p>
           Michael loves experimenting with new ideas and building for the people around him. He’s
           interested in agents, cloud, and graphic and interface design.
         </p>
-        <p>
-          Reach him by <TextLink href="mailto:hey@michaelren.dev">email</TextLink>.
-        </p>
       </section>
-      <section className="pt-20 sm:pt-28">
-        <h2
-          className="mb-8 text-4xl leading-none font-medium tracking-tighter sm:mb-10
-            sm:text-[3.375rem]"
-        >
-          Projects
-        </h2>
+      <section className="pt-20 sm:pt-32">
+        <h2 className="sr-only">Projects</h2>
         <div className="flex flex-col gap-4">
           {PROJECTS.map((project) => (
             <ProjectCard key={project.title} {...project} />
           ))}
         </div>
       </section>
+      <section className={`flex flex-col gap-x-10 pt-20 sm:flex-row sm:pt-32 ${TEXT_STYLE}`}>
+        <h2 className="text-muted">Elsewhere</h2>
+        <ul>
+          {PROFILES.map(({ name, handle, link }) => (
+            <li key={name}>
+              <a
+                className="group rounded-md text-muted outline-none focus-visible:ring-2
+                  focus-visible:ring-focus"
+                href={link}
+              >
+                <span
+                  className="text-foreground decoration-muted/50 underline-offset-4
+                    group-hover:underline"
+                >
+                  {name}
+                </span>
+                , {handle}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
     </main>
-  );
-}
-
-function TextLink({ href, children }: { href: string; children: string }) {
-  return (
-    <a
-      className="underline decoration-muted/50 underline-offset-4 hover:decoration-current"
-      href={href}
-    >
-      {children}
-    </a>
   );
 }
 

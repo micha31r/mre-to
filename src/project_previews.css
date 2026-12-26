@@ -12,9 +12,17 @@
   }
 }
 
-@keyframes preview-pressed {
-  to {
-    transform: translateY(-1px);
+@keyframes preview-grown {
+  from {
+    opacity: 0;
+    transform: scale(0.42, 0.28);
+  }
+}
+
+@keyframes preview-shortened {
+  from {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -45,6 +53,12 @@
 @keyframes preview-count {
   to {
     transform: translateY(-100%);
+  }
+}
+
+@keyframes preview-clicks {
+  from {
+    transform: none;
   }
 }
 
@@ -92,6 +106,14 @@
   }
 }
 
+.shortener-preview {
+  --accent: oklch(0.52 0.13 160);
+
+  @media (prefers-color-scheme: dark) {
+    --accent: oklch(0.76 0.15 160);
+  }
+}
+
 .telemetry-preview {
   --accent: oklch(0.56 0.21 262);
 
@@ -104,8 +126,14 @@
   opacity: 0;
 }
 
-.preview-pressed {
-  transform: translateY(-3px);
+/* The last of 5 numbers. */
+.preview-clicks {
+  transform: translateY(-80%);
+}
+
+.preview-shortened {
+  opacity: 0;
+  transform: scaleX(0.3);
 }
 
 .preview-dimmed {
@@ -132,6 +160,10 @@
       0 calc(var(--until) * 10% + 1.5%),
       0
     );
+  }
+
+  .preview-clicks {
+    animation: preview-clicks 10s infinite;
   }
 
   .preview-level {

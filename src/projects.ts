@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { TelemetryPreview, YapPreview } from "./project_previews.tsx";
+import { ShortenerPreview, TelemetryPreview, YapPreview } from "./project_previews.tsx";
 
 
 type Project = {
@@ -22,5 +22,11 @@ export const PROJECTS: Project[] = [
     text: "Visits, sales, logs and measurements from all your apps, in one place.",
     link: "https://telemetry.mre.to",
     Preview: TelemetryPreview,
+  },
+  {
+    title: "Shortener",
+    text: "Short links you can keep track of, for every post, poster and email.",
+    link: "https://shortener.mre.to",
+    Preview: ShortenerPreview,
   },
 ];

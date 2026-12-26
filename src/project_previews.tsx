@@ -19,13 +19,13 @@ type TimedProps = {
   from: number;
   until: number;
 
-  change: "shown" | "hidden" | "pressed" | "dimmed" | "crossed-out";
+  change: "shown" | "hidden" | "grown" | "dimmed" | "crossed-out" | "shortened";
   className?: string;
   children?: ReactNode;
 };
 
 /**
- * A part of the preview of Yap that is changed for a while.
+ * A part of a preview that is changed for a while.
  */
 function Timed({ from, until, change, className = "", children }: TimedProps) {
   const name = `preview-${change}`;
@@ -54,8 +54,11 @@ const RELEASED_AT = 4.3;
 const WRITTEN_AT = 5.2;
 const CLEARED_AT = 9.6;
 
+// The spoken words go away while the written ones cover them.
+const FORGOTTEN_AT = 7;
+
 /**
- * Holding the key, talking, and the text that is there after letting go.
+ * Talking, and the text that is left without the words that nobody needs.
  */
 export function YapPreview() {
   let wordCount = 0;
@@ -66,7 +69,7 @@ export function YapPreview() {
     return (
       <Fragment key={wordCount}>
         {" "}
-        <Timed change="shown" from={PRESSED_AT + wordCount * WORD_SECONDS} until={CLEARED_AT}>
+        <Timed change="shown" from={PRESSED_AT + wordCount * WORD_SECONDS} until={FORGOTTEN_AT}>
           {word}
         </Timed>
       </Fragment>
@@ -74,38 +77,30 @@ export function YapPreview() {
   }
 
   return (
-    <Panel className="yap-preview flex flex-col justify-between gap-5">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start md:gap-6">
-        <div className="flex shrink-0 items-center gap-3">
-          <Key />
-          <Widget />
-        </div>
-        <p className="text-balance text-muted md:pt-1">
+    <Panel className="yap-preview flex flex-col items-center gap-6">
+      <p
+        className="grid grow place-items-center text-center text-xl tracking-tight text-balance
+          *:col-start-1 *:row-start-1 lg:text-2xl"
+      >
+        <Timed change="hidden" className="text-muted" from={WRITTEN_AT} until={CLEARED_AT}>
           {SPOKEN.map(({ text, isLeftOut }) => {
             const words = text.split(" ").map(renderWord);
 
             return isLeftOut ? <LeftOut key={text}>{words}</LeftOut> : words;
           })}
-        </p>
-      </div>
-      <p
-        className="grid rounded-2xl px-4 py-2.5 ring-1 ring-black/10 *:col-start-1 *:row-start-1
-          sm:px-5 sm:py-3 dark:ring-white/15"
-      >
-        <Timed change="hidden" from={WRITTEN_AT} until={CLEARED_AT}>
-          <Caret />
         </Timed>
         <Timed change="shown" from={WRITTEN_AT} until={CLEARED_AT}>
           Let’s do three. See you there!
           <Caret />
         </Timed>
       </p>
+      <Widget />
     </Panel>
   );
 }
 
 function LeftOut({ children }: { children: ReactNode }) {
-  const seconds = { from: RELEASED_AT + 0.2, until: CLEARED_AT };
+  const seconds = { from: RELEASED_AT + 0.2, until: FORGOTTEN_AT };
 
   return (
     <>
@@ -122,50 +117,47 @@ function LeftOut({ children }: { children: ReactNode }) {
   );
 }
 
-function Key() {
-  return (
-    <span className="mt-0.75 rounded-lg bg-neutral-300 dark:bg-neutral-800">
-      <Timed
-        change="pressed"
-        className="flex h-8.25 w-9 items-end rounded-lg border border-neutral-300
-          bg-white p-1.5 text-sm leading-none font-medium text-neutral-800 dark:border-transparent
-          dark:bg-neutral-600 dark:text-neutral-100"
-        from={PRESSED_AT}
-        until={RELEASED_AT}
-      >
-        fn
-      </Timed>
-    </span>
-  );
-}
-
 const LEVELS = [0.35, 0.6, 0.45, 0.9, 0.7, 0.5, 1, 0.8, 0.45, 0.9, 0.6, 0.75, 0.4, 0.55, 0.3];
 
+/**
+ * Opens while someone talks and until the text is there.
+ */
 function Widget() {
+  const seconds = { from: PRESSED_AT, until: WRITTEN_AT };
+
   return (
-    <span
-      className="grid h-9 w-26 place-items-center rounded-full bg-neutral-900
-        shadow-[inset_0_1.5px_1px_rgb(255_255_255/0.14),0_4px_12px_rgb(0_0_0/0.2)]
-        *:col-start-1 *:row-start-1"
-    >
-      <span className="flex gap-[3px]">
-        {LEVELS.map((_, index) => (
-          <span key={index} className="size-0.5 rounded-full bg-neutral-400" />
-        ))}
-      </span>
+    <span className="grid h-9 place-items-center *:col-start-1 *:row-start-1">
       <Timed
-        change="shown"
-        className="flex h-5 items-center gap-[3px]"
-        from={PRESSED_AT}
-        until={RELEASED_AT}
+        change="hidden"
+        className="h-2.5 w-11 rounded-full bg-neutral-900 dark:bg-neutral-950"
+        {...seconds}
+      />
+      <Timed
+        change="grown"
+        className="grid h-9 w-26 place-items-center rounded-full bg-neutral-900
+          shadow-[inset_0_1.5px_1px_rgb(255_255_255/0.14),0_4px_12px_rgb(0_0_0/0.2)]
+          *:col-start-1 *:row-start-1 dark:bg-neutral-950"
+        {...seconds}
       >
-        {LEVELS.map((level, index) => (
-          <span
-            key={index}
-            className="preview-level w-0.5 rounded-full bg-neutral-300"
-            style={{ height: `${level * 100}%`, animationDelay: `${index * -170}ms` }}
-          />
-        ))}
+        <span className="flex gap-[3px]">
+          {LEVELS.map((_, index) => (
+            <span key={index} className="size-0.5 rounded-full bg-neutral-400" />
+          ))}
+        </span>
+        <Timed
+          change="shown"
+          className="flex h-5 items-center gap-[3px]"
+          from={PRESSED_AT}
+          until={RELEASED_AT}
+        >
+          {LEVELS.map((level, index) => (
+            <span
+              key={index}
+              className="preview-level w-0.5 rounded-full bg-neutral-300"
+              style={{ height: `${level * 100}%`, animationDelay: `${index * -170}ms` }}
+            />
+          ))}
+        </Timed>
       </Timed>
     </span>
   );
@@ -237,4 +229,73 @@ export function TelemetryPreview() {
       </div>
     </Panel>
   );
+}
+
+const SHORTENED_AT = 1.2;
+
+// The clicks from each place, and the seconds of the loop when their number changes.
+const PLACES = [
+  { name: "Post", counts: [0, 12, 94, 207, 341], seconds: [2.2, 3.8, 5.2, 7.2] },
+  { name: "Poster", counts: [0, 3, 21, 48, 86], seconds: [2.9, 4.5, 5.9, 7.7] },
+  { name: "Email", counts: [0, 31, 78, 102, 127], seconds: [2.5, 3.4, 4.9, 6.6] },
+];
+
+/**
+ * A long address that turns into a short link, and the clicks from where it was shared.
+ */
+export function ShortenerPreview() {
+  return (
+    <Panel className="shortener-preview flex flex-col justify-between gap-5">
+      <p
+        className="grid text-xl tracking-tight whitespace-nowrap *:col-start-1 *:row-start-1
+          lg:text-2xl"
+      >
+        <Timed
+          change="shortened"
+          className="origin-left overflow-hidden mask-r-from-80% text-muted"
+          from={SHORTENED_AT}
+          until={CLEARED_AT}
+        >
+          example.com/shop/2026/summer-collection?ref=homepage
+        </Timed>
+        <Timed change="shown" from={SHORTENED_AT + 0.15} until={CLEARED_AT}>
+          mre.to/<span className="text-accent">summer</span>
+        </Timed>
+      </p>
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        {PLACES.map((place) => (
+          <Clicks key={place.name} {...place} />
+        ))}
+      </div>
+    </Panel>
+  );
+}
+
+function Clicks({ name, counts, seconds }: (typeof PLACES)[number]) {
+  return (
+    <div className="rounded-xl bg-default/60 px-3 py-3 sm:px-4 dark:bg-surface">
+      <p className="text-muted">{name}</p>
+      <div className="h-9 overflow-hidden text-3xl/9 font-semibold tracking-tight tabular-nums">
+        <div
+          className="preview-clicks"
+          style={{ animationTimingFunction: buildSteps(seconds) }}
+        >
+          {counts.map((count) => (
+            <p key={count}>{count}</p>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Moves an animation on by the same step at each of the seconds, and back at the end.
+ */
+function buildSteps(seconds: number[]): string {
+  const stops = seconds.flatMap((second, index) => [
+    `${index / seconds.length} ${second * 10}%`,
+    `${(index + 1) / seconds.length} ${second * 10 + 2}%`,
+  ]);
+  return `linear(0, ${stops.join(", ")}, 1 96%, 0 98%, 0)`;
 }

@@ -10,8 +10,8 @@ address.
 
 ## Change the page
 
-The description is in `src/home_page.tsx`, and the page's title and data for
-search engines are in `index.html`.
+The description and the links at the end are in `src/home_page.tsx`, and the
+page's title and data for search engines are in `index.html`.
 
 To add a project:
 
