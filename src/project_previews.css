@@ -87,7 +87,7 @@
 .yap-preview {
   --accent: oklch(0.6 0.265 332);
 
-  .dark & {
+  @media (prefers-color-scheme: dark) {
     --accent: oklch(0.72 0.25 332);
   }
 }
@@ -95,7 +95,7 @@
 .telemetry-preview {
   --accent: oklch(0.56 0.21 262);
 
-  .dark & {
+  @media (prefers-color-scheme: dark) {
     --accent: oklch(0.7 0.16 258);
   }
 }

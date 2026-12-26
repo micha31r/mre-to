@@ -11,7 +11,7 @@ export function HomePage() {
       <section
         className="flex max-w-3xl flex-col gap-6 text-xl tracking-tight text-pretty sm:text-2xl"
       >
-        <img alt="" className="size-14" height={56} src="/assets/icon.png" width={56} />
+        <img alt="" className="size-14" height={56} src="/src/icon.png" width={56} />
         <h1 className="sr-only">Michael Ren</h1>
         <p>
           Michael is a software engineer based in Melbourne, currently working at Microsoft and

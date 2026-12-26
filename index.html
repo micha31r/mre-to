@@ -7,15 +7,15 @@
     <meta name="description" content="Michael Ren is a software engineer based in Melbourne, currently working at Microsoft and building Bloom. Interested in agents, cloud, and graphic and interface design." />
     <meta name="author" content="Michael Ren" />
     <link rel="canonical" href="https://mre.to/" />
-    <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="icon" href="/assets/icon.png" type="image/png" sizes="192x192" />
-    <link rel="apple-touch-icon" href="/assets/apple_touch_icon.png" />
+    <link rel="icon" href="/src/favicon.ico" sizes="48x48" />
+    <link rel="icon" href="/src/icon.png" type="image/png" sizes="192x192" />
+    <link rel="apple-touch-icon" href="/src/apple_touch_icon.png" />
     <meta property="og:type" content="profile" />
     <meta property="og:site_name" content="Michael Ren" />
     <meta property="og:title" content="Michael Ren — Software Engineer in Melbourne" />
     <meta property="og:description" content="Software engineer based in Melbourne, currently working at Microsoft and building Bloom." />
     <meta property="og:url" content="https://mre.to/" />
-    <meta property="og:image" content="https://mre.to/assets/icon.png" />
+    <meta property="og:image" content="/src/icon.png" />
     <meta property="og:locale" content="en_AU" />
     <meta property="profile:first_name" content="Michael" />
     <meta property="profile:last_name" content="Ren" />
@@ -26,7 +26,7 @@
         "@type": "Person",
         "name": "Michael Ren",
         "url": "https://mre.to/",
-        "image": "https://mre.to/assets/icon.png",
+        "image": "/src/icon.png",
         "email": "mailto:hey@michaelren.dev",
         "jobTitle": "Software Engineer",
         "worksFor": { "@type": "Organization", "name": "Microsoft", "url": "https://www.microsoft.com" },
@@ -37,9 +37,8 @@
       }
     </script>
     <link rel="stylesheet" href="/src/site.css" />
-    <script src="/assets/theme.js"></script>
     <script>
-      // Counts the view.
+      // Counts the view. Only the shortener has an answer to this.
       navigator.sendBeacon(`/api/home_viewed${location.search}`, document.referrer);
     </script>
   </head>
