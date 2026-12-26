@@ -6,8 +6,8 @@ function Panel({ className, children }: { className: string; children: ReactNode
   return (
     <div
       aria-hidden
-      className={`rounded-2xl bg-surface p-5 text-base shadow-lg shadow-black/5 sm:p-7 md:h-54
-        lg:text-lg dark:bg-default ${className}`}
+      className={`rounded-2xl bg-surface p-5 text-base shadow-lg shadow-black/5 dark:bg-default
+        ${className}`}
     >
       {children}
     </div>
@@ -80,7 +80,7 @@ export function YapPreview() {
     <Panel className="yap-preview flex flex-col items-center gap-6">
       <p
         className="grid grow place-items-center text-center text-xl tracking-tight text-balance
-          *:col-start-1 *:row-start-1 lg:text-2xl"
+          *:col-start-1 *:row-start-1"
       >
         <Timed change="hidden" className="text-muted" from={WRITTEN_AT} until={CLEARED_AT}>
           {SPOKEN.map(({ text, isLeftOut }) => {
@@ -190,8 +190,7 @@ const COUNTS = Array.from({ length: 36 }, (_, index) => 1204 + index);
 export function TelemetryPreview() {
   return (
     <Panel
-      className="telemetry-preview grid grid-cols-2 gap-x-6 gap-y-5
-        md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:grid-rows-[auto_minmax(0,1fr)] md:gap-x-8"
+      className="telemetry-preview grid grid-cols-2 gap-x-6 gap-y-5"
     >
       <div>
         <p className="text-muted">Visitors</p>
@@ -203,7 +202,7 @@ export function TelemetryPreview() {
           </div>
         </div>
       </div>
-      <div className="preview-visits h-16 overflow-hidden md:col-start-1 md:h-auto">
+      <div className="preview-visits h-16 overflow-hidden">
         <ul>
           {[...VISITS, ...VISITS].map(({ path, browser }, index) => (
             <li key={index} className="flex h-8 items-center justify-between gap-3">
@@ -214,8 +213,7 @@ export function TelemetryPreview() {
         </ul>
       </div>
       <div
-        className="col-span-2 flex h-24 items-end gap-1 overflow-hidden border-b border-separator
-          md:col-span-1 md:col-start-2 md:row-span-2 md:row-start-1 md:h-auto"
+        className="col-span-2 flex h-24 items-end gap-1 overflow-hidden border-b border-separator"
       >
         {DAYS.map((height, index) => (
           <span
@@ -246,8 +244,7 @@ export function ShortenerPreview() {
   return (
     <Panel className="shortener-preview flex flex-col justify-between gap-5">
       <p
-        className="grid text-xl tracking-tight whitespace-nowrap *:col-start-1 *:row-start-1
-          lg:text-2xl"
+        className="grid text-xl tracking-tight whitespace-nowrap *:col-start-1 *:row-start-1"
       >
         <Timed
           change="shortened"
@@ -261,7 +258,7 @@ export function ShortenerPreview() {
           mre.to/<span className="text-accent">summer</span>
         </Timed>
       </p>
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="grid grid-cols-3 gap-2">
         {PLACES.map((place) => (
           <Clicks key={place.name} {...place} />
         ))}
@@ -272,7 +269,7 @@ export function ShortenerPreview() {
 
 function Clicks({ name, counts, seconds }: (typeof PLACES)[number]) {
   return (
-    <div className="rounded-xl bg-default/60 px-3 py-3 sm:px-4 dark:bg-surface">
+    <div className="rounded-xl bg-default/60 px-3 py-3 dark:bg-surface">
       <p className="text-muted">{name}</p>
       <div className="h-9 overflow-hidden text-3xl/9 font-semibold tracking-tight tabular-nums">
         <div

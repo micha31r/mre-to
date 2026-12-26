@@ -7,11 +7,9 @@ const PROFILES = [
   { name: "Email", handle: "hey@michaelren.dev", link: "mailto:hey@michaelren.dev" },
 ];
 
-// As wide as makes the lines end between phrases.
-const TEXT_STYLE =
-  "mx-auto max-w-[23.5em] text-xl/relaxed tracking-tight text-pretty sm:text-[1.625rem]/relaxed";
+const TEXT_STYLE = "text-xl/relaxed tracking-tight text-pretty";
 
-const SECTION_GAP = "pt-20 sm:pt-32";
+const SECTION_GAP = "pt-20";
 
 /**
  * The home page, which is turned into HTML when the site is built and has no code in the
@@ -19,7 +17,7 @@ const SECTION_GAP = "pt-20 sm:pt-32";
  */
 export function HomePage() {
   return (
-    <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-32">
+    <main className="mx-auto max-w-[31.25rem] px-4 py-16 sm:py-32">
       <h1 className="sr-only">Michael Ren</h1>
       <div className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
         <p>
@@ -50,14 +48,11 @@ function ProjectCard({ title, text, link, Preview }: (typeof PROJECTS)[number]) 
     <a
       className="flex flex-col gap-5 rounded-3xl bg-default/80 p-4 text-lg tracking-tight
         outline-none transition-colors hover:bg-default focus-visible:ring-2
-        focus-visible:ring-focus sm:gap-8 sm:p-8 md:flex-row-reverse md:items-end dark:bg-surface
-        dark:hover:bg-surface-secondary"
+        focus-visible:ring-focus dark:bg-surface dark:hover:bg-surface-secondary"
       href={link}
     >
-      <div className="md:w-3/5 md:shrink-0">
-        <Preview />
-      </div>
-      <div className="px-2 pb-2 sm:p-0 md:grow">
+      <Preview />
+      <div className="px-2 pb-2">
         <h3 className="font-medium">{title}</h3>
         <p className="text-balance text-muted">{text}</p>
       </div>
@@ -75,23 +70,18 @@ function SmallProjects() {
       </p>
       <details className="group pt-8">
         <summary
-          className={`cursor-pointer list-none outline-none [&::-webkit-details-marker]:hidden
-            ${TEXT_STYLE}`}
+          className="w-max cursor-pointer list-none rounded-full bg-default px-5 py-2.5
+            font-medium outline-none transition-colors hover:bg-separator focus-visible:ring-2
+            focus-visible:ring-focus [&::-webkit-details-marker]:hidden"
         >
-          <span
-            className="inline-block rounded-full bg-default px-5 py-2.5 text-base font-medium
-              transition-colors group-has-focus-visible:ring-2 group-has-focus-visible:ring-focus
-              hover:bg-separator"
-          >
-            <span className="group-open:hidden">More projects</span>
-            <span className="hidden group-open:inline">Fewer projects</span>
-          </span>
+          <span className="group-open:hidden">More projects</span>
+          <span className="hidden group-open:inline">Fewer projects</span>
         </summary>
-        <ul className="grid gap-4 pt-8 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="flex flex-col gap-4 pt-8">
           {SMALL_PROJECTS.map(({ title, year, text, link }) => (
             <li key={title}>
               <a
-                className="block h-full rounded-2xl bg-default/80 p-5 text-base tracking-tight
+                className="block rounded-2xl bg-default/80 p-5 text-base tracking-tight
                   outline-none transition-colors hover:bg-default focus-visible:ring-2
                   focus-visible:ring-focus dark:bg-surface dark:hover:bg-surface-secondary"
                 href={link}

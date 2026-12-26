@@ -53,7 +53,7 @@ export const SMALL_PROJECTS = [
   {
     title: "Core",
     year: 2026,
-    text: "The accounts, encryption and look that my web apps share.",
+    text: "The login, encryption and look of my web apps.",
     link: "https://github.com/micha31r/mre-core",
   },
   {
