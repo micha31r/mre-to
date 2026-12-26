@@ -7,12 +7,11 @@ const PROFILES = [
   { name: "Email", handle: "hey@michaelren.dev", link: "mailto:hey@michaelren.dev" },
 ];
 
+// As wide as makes the lines end between phrases.
 const TEXT_STYLE =
-  "mx-auto max-w-text text-xl/relaxed tracking-tight text-pretty sm:text-[1.625rem]/relaxed";
+  "mx-auto max-w-[23.5em] text-xl/relaxed tracking-tight text-pretty sm:text-[1.625rem]/relaxed";
 
-const LINK_STYLE =
-  "rounded-sm underline decoration-muted/50 underline-offset-4 outline-none " +
-  "hover:decoration-current focus-visible:ring-2 focus-visible:ring-focus";
+const SECTION_GAP = "pt-20 sm:pt-32";
 
 /**
  * The home page, which is turned into HTML when the site is built and has no code in the
@@ -20,7 +19,7 @@ const LINK_STYLE =
  */
 export function HomePage() {
   return (
-    <main className="mx-auto max-w-4xl px-4 py-16 sm:px-6 sm:py-32">
+    <main className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-32">
       <h1 className="sr-only">Michael Ren</h1>
       <div className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
         <p>
@@ -35,44 +34,43 @@ export function HomePage() {
           in agents, cloud, and graphic and interface design.
         </p>
       </div>
-      {PROJECTS.map((project) => (
-        <Project key={project.name} {...project} />
-      ))}
+      <section className={SECTION_GAP}>
+        <h2 className="sr-only">Projects</h2>
+        <div className="flex flex-col gap-4">
+          {PROJECTS.map((project) => (
+            <ProjectCard key={project.title} {...project} />
+          ))}
+        </div>
+      </section>
       <SmallProjects />
       <Socials />
     </main>
   );
 }
 
-function Project({ before, name, after, link, Preview }: (typeof PROJECTS)[number]) {
+function ProjectCard({ title, text, link, Preview }: (typeof PROJECTS)[number]) {
   return (
-    <section className="pt-16 sm:pt-24">
-      <p className={TEXT_STYLE}>
-        {before}
-        <a className={LINK_STYLE} href={link}>
-          {name}
-        </a>
-        {after}
-      </p>
-      {/* The same link as in the text, for a mouse or a finger. */}
-      <a
-        aria-hidden
-        className="mt-8 block rounded-3xl bg-default/80 p-4 transition-colors hover:bg-default
-          sm:mt-12 sm:px-12 sm:py-14 dark:bg-surface dark:hover:bg-surface-secondary"
-        href={link}
-        tabIndex={-1}
-      >
-        <div className="mx-auto max-w-text">
-          <Preview />
-        </div>
-      </a>
-    </section>
+    <a
+      className="flex flex-col gap-5 rounded-3xl bg-default/80 p-4 text-lg tracking-tight
+        outline-none transition-colors hover:bg-default focus-visible:ring-2
+        focus-visible:ring-focus sm:gap-8 sm:p-8 md:flex-row-reverse md:items-end dark:bg-surface
+        dark:hover:bg-surface-secondary"
+      href={link}
+    >
+      <div className="md:w-3/5 md:shrink-0">
+        <Preview />
+      </div>
+      <div className="px-2 pb-2 sm:p-0 md:grow">
+        <h3 className="font-medium">{title}</h3>
+        <p className="text-balance text-muted">{text}</p>
+      </div>
+    </a>
   );
 }
 
 function SmallProjects() {
   return (
-    <section className="pt-16 sm:pt-24">
+    <section className={SECTION_GAP}>
       <p className={TEXT_STYLE}>
         Not everything I build is this polished. I care about the product as much as the code, so
         I prototype quickly, test what works and drop what doesn’t. Some of the older ideas were
@@ -92,9 +90,9 @@ function SmallProjects() {
             <span className="hidden group-open:inline">Fewer projects</span>
           </span>
         </summary>
-        <ul className="grid gap-3 pt-8 sm:grid-cols-2">
-          {SMALL_PROJECTS.map(({ name, year, text, link }) => (
-            <li key={name}>
+        <ul className="grid gap-4 pt-8 sm:grid-cols-2 lg:grid-cols-3">
+          {SMALL_PROJECTS.map(({ title, year, text, link }) => (
+            <li key={title}>
               <a
                 className="block h-full rounded-2xl bg-default/80 p-5 text-base tracking-tight
                   outline-none transition-colors hover:bg-default focus-visible:ring-2
@@ -102,7 +100,7 @@ function SmallProjects() {
                 href={link}
               >
                 <span className="flex justify-between font-medium">
-                  {name}
+                  {title}
                   <span className="font-normal text-muted tabular-nums">{year}</span>
                 </span>
                 <span className="block text-balance text-muted">{text}</span>
@@ -117,7 +115,9 @@ function SmallProjects() {
 
 function Socials() {
   return (
-    <section className={`flex flex-col gap-x-16 gap-y-2 pt-20 sm:flex-row sm:pt-32 ${TEXT_STYLE}`}>
+    <section
+      className={`flex flex-col gap-x-16 gap-y-2 sm:flex-row ${SECTION_GAP} ${TEXT_STYLE}`}
+    >
       <h2 className="text-muted">Socials</h2>
       <ul className="grid grid-cols-[max-content_max-content] gap-x-6">
         {PROFILES.map(({ name, handle, link }) => (

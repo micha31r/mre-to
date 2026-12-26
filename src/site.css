@@ -39,9 +39,6 @@
   --color-separator: var(--separator);
   --color-focus: var(--focus);
   --color-accent: var(--accent);
-
-  /* Makes the lines of the text end between phrases. */
-  --container-text: 38.1875rem;
 }
 
 /* The colours of HeroUI in neutral gray, and a dark mode that is not black. The previews

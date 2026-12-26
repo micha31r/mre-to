@@ -1,26 +1,31 @@
+import type { ReactNode } from "react";
+
 import { ShortenerPreview, TelemetryPreview, YapPreview } from "./project_previews.tsx";
 
 
-// Each one is a paragraph of the story, with the name as a link in the middle.
-export const PROJECTS = [
+type Project = {
+  title: string;
+  text: string;
+  link: string;
+  Preview: () => ReactNode;
+};
+
+export const PROJECTS: Project[] = [
   {
-    before: "Lately I type less and talk more. I built ",
-    name: "Yap",
-    after: ", which turns speech into clean text in any app on my Mac and iPhone.",
+    title: "Yap",
+    text: "Hold a key, speak, and let go. Clean text lands in the app you are in.",
     link: "https://yap.mre.to",
     Preview: YapPreview,
   },
   {
-    before: "To see whether people use what I make, I built ",
-    name: "Telemetry",
-    after: ". It keeps the visits, sales, logs and measurements of all my apps in one place.",
+    title: "Telemetry",
+    text: "Visits, sales, logs and measurements from all your apps, in one place.",
     link: "https://telemetry.mre.to",
     Preview: TelemetryPreview,
   },
   {
-    before: "And to see how they found it, I built ",
-    name: "Shortener",
-    after: ", with a short link for every post, poster and email.",
+    title: "Shortener",
+    text: "Short links you can keep track of, for every post, poster and email.",
     link: "https://shortener.mre.to",
     Preview: ShortenerPreview,
   },
@@ -28,37 +33,37 @@ export const PROJECTS = [
 
 export const SMALL_PROJECTS = [
   {
-    name: "Sandbox",
+    title: "Sandbox",
     year: 2026,
     text: "Gives an AI agent a container that only sees one folder.",
     link: "https://github.com/micha31r/sandbox-cli",
   },
   {
-    name: "Promo",
+    title: "Promo",
     year: 2026,
     text: "Finds the offers in Gmail promotions that still work.",
     link: "https://github.com/micha31r/promo-cli",
   },
   {
-    name: "MacroBuddy",
+    title: "MacroBuddy",
     year: 2026,
     text: "Turns a phone into a macro pad for a computer.",
     link: "https://github.com/micha31r/macrobuddy",
   },
   {
-    name: "Core",
+    title: "Core",
     year: 2026,
     text: "The accounts, encryption and look that my web apps share.",
     link: "https://github.com/micha31r/mre-core",
   },
   {
-    name: "Tile",
+    title: "Tile",
     year: 2025,
     text: "Four goals a day, and friends to keep you motivated.",
     link: "https://github.com/micha31r/Tile",
   },
   {
-    name: "fds",
+    title: "fds",
     year: 2024,
     text: "Finds files by their content, to check what is backed up.",
     link: "https://github.com/micha31r/fds",
