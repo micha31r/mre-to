@@ -11,7 +11,7 @@ const PROFILES = [
 const TEXT_STYLE =
   "mx-auto max-w-[23.5em] text-xl/relaxed tracking-tight text-pretty sm:text-[1.625rem]/relaxed";
 
-const SECTION_GAP = "pt-20 sm:pt-32";
+const SECTION_GAP = "pt-16 sm:pt-20";
 
 /**
  * The home page, which is turned into HTML when the site is built and has no code in the
@@ -19,7 +19,7 @@ const SECTION_GAP = "pt-20 sm:pt-32";
  */
 export function HomePage() {
   return (
-    <main className="mx-auto max-w-[52rem] px-4 py-16 sm:px-6 sm:py-32">
+    <main className="mx-auto max-w-[52rem] px-4 py-16 sm:px-6 sm:py-24">
       <h1 className="sr-only">Michael Ren</h1>
       <div className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
         <p>
@@ -54,10 +54,10 @@ function ProjectCard({ title, text, link, Preview }: (typeof PROJECTS)[number]) 
         dark:hover:bg-surface-secondary"
       href={link}
     >
-      <div className="md:w-3/5 md:shrink-0">
+      <div className="md:grow">
         <Preview />
       </div>
-      <div className="px-2 md:grow">
+      <div className="px-2 md:w-53 md:shrink-0">
         <h3 className="font-medium">{title}</h3>
         <p className="text-balance text-muted">{text}</p>
       </div>
