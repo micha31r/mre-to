@@ -51,4 +51,16 @@ export const SMALL_PROJECTS = [
     text: "The accounts, encryption and look that my web apps share.",
     link: "https://github.com/micha31r/mre-core",
   },
+  {
+    name: "Tile",
+    year: 2025,
+    text: "Four goals a day, and friends to keep you motivated.",
+    link: "https://github.com/micha31r/Tile",
+  },
+  {
+    name: "fds",
+    year: 2024,
+    text: "Finds files by their content, to check what is backed up.",
+    link: "https://github.com/micha31r/fds",
+  },
 ];
