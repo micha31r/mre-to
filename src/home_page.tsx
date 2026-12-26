@@ -23,11 +23,8 @@ export function HomePage() {
       <h1 className="sr-only">Michael Ren</h1>
       <div className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
         <p>
-          I’m Michael, a software engineer based in Melbourne, currently working at Microsoft.
-        </p>
-        <p>
-          I moved to Australia from New&nbsp;Zealand in 2023 and graduated from the University of
-          Melbourne with a degree in Computer&nbsp;Science.
+          Hey, I’m Michael, a software engineer at Microsoft in&nbsp;Melbourne. I moved here from
+          New&nbsp;Zealand.
         </p>
         <p>
           I love experimenting with new ideas and building for the people around me. I’m interested
