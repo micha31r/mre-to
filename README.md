@@ -15,8 +15,8 @@ search engines are in `web/index.html`.
 
 To add a project:
 
-1. Put an image for light mode and one for dark mode in
-   `web/public/assets/projects`, each 1056 x 1024 pixels.
+1. Build its preview in `web/src/project_previews.tsx`. The page has no code in
+   the browser, so a preview moves with the CSS in `project_previews.css`.
 2. Add the project to `web/src/projects.ts`.
 
 ## Short links

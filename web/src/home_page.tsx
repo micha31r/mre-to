@@ -1,8 +1,6 @@
 import { PROJECTS } from "./projects.ts";
 
 
-const IMAGE_FOLDER = "/assets/projects";
-
 /**
  * The home page, which is turned into HTML when the site is built and has no code in the
  * browser.
@@ -38,7 +36,7 @@ export function HomePage() {
         >
           Projects
         </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        <div className="flex flex-col gap-4">
           {PROJECTS.map((project) => (
             <ProjectCard key={project.title} {...project} />
           ))}
@@ -59,25 +57,19 @@ function TextLink({ href, children }: { href: string; children: string }) {
   );
 }
 
-function ProjectCard({ title, text, link, image }: (typeof PROJECTS)[number]) {
+function ProjectCard({ title, text, link, Preview }: (typeof PROJECTS)[number]) {
   return (
     <a
-      className="overflow-hidden rounded-3xl bg-default/80 text-lg tracking-tight outline-none
-        transition-colors hover:bg-default focus-visible:ring-2 focus-visible:ring-focus
-        dark:bg-surface dark:hover:bg-default"
+      className="flex flex-col gap-5 rounded-3xl bg-default/80 p-4 text-lg tracking-tight
+        outline-none transition-colors hover:bg-default focus-visible:ring-2
+        focus-visible:ring-focus sm:gap-8 sm:p-8 md:flex-row-reverse md:items-end dark:bg-surface
+        dark:hover:bg-surface-secondary"
       href={link}
     >
-      <picture>
-        <source media="(prefers-color-scheme: dark)" srcSet={`${IMAGE_FOLDER}/${image.dark}`} />
-        <img
-          alt=""
-          className="w-full"
-          height={1024}
-          src={`${IMAGE_FOLDER}/${image.light}`}
-          width={1056}
-        />
-      </picture>
-      <div className="p-6 sm:p-8">
+      <div className="md:w-3/5 md:shrink-0">
+        <Preview />
+      </div>
+      <div className="px-2 pb-2 sm:p-0 md:grow">
         <h3 className="font-medium">{title}</h3>
         <p className="text-balance text-muted">{text}</p>
       </div>

@@ -13,7 +13,9 @@
 @import "@heroui/styles/utilities";
 @import "@heroui/styles/variants";
 @import "./theme.css";
+@import "./project_previews.css";
 
 @source "../index.html";
 @source "./home_page.tsx";
+@source "./project_previews.tsx";
 @source "../../server/pages.ts";
