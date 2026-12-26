@@ -43,3 +43,8 @@ For a new Vercel project:
 
 Redeploy this project after changing its domain, so that the addresses of the
 pictures and fonts are right.
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). The description and the pictures
+of me are not.
