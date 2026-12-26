@@ -40,17 +40,21 @@ export function HomePage() {
           ))}
         </div>
       </section>
-      <section className={`flex flex-col gap-x-12 gap-y-2 pt-20 sm:flex-row sm:pt-32 ${TEXT_STYLE}`}>
-        <h2 className="text-muted">Socials</h2>
-        <ul>
+      {/* The columns start at even steps, and the last one ends where the description does. */}
+      <section
+        className={`grid grid-cols-[1fr_max-content] gap-y-2 pt-20
+          sm:grid-cols-[1fr_1fr_max-content] sm:pt-32 ${TEXT_STYLE}`}
+      >
+        <h2 className="col-span-full text-muted sm:col-span-1">Socials</h2>
+        <ul className="col-span-2 grid grid-cols-subgrid">
           {PROFILES.map(({ name, handle, link }) => (
-            <li key={name}>
+            <li key={name} className="col-span-full grid grid-cols-subgrid">
               <a
-                className="group flex rounded-md outline-none focus-visible:ring-2
-                  focus-visible:ring-focus"
+                className="group col-span-full grid grid-cols-subgrid rounded-md outline-none
+                  focus-visible:ring-2 focus-visible:ring-focus"
                 href={link}
               >
-                <span className="w-[5em]">{name}</span>
+                <span>{name}</span>
                 <span
                   className="text-muted decoration-muted/50 underline-offset-4
                     group-hover:underline"
