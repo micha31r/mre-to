@@ -124,10 +124,10 @@ function LeftOut({ children }: { children: ReactNode }) {
 
 function Key() {
   return (
-    <span className="rounded-lg bg-neutral-300 dark:bg-neutral-800">
+    <span className="mt-0.75 rounded-lg bg-neutral-300 dark:bg-neutral-800">
       <Timed
         change="pressed"
-        className="flex size-9 items-end rounded-lg border border-neutral-300
+        className="flex h-8.25 w-9 items-end rounded-lg border border-neutral-300
           bg-white p-1.5 text-sm leading-none font-medium text-neutral-800 dark:border-transparent
           dark:bg-neutral-600 dark:text-neutral-100"
         from={PRESSED_AT}
