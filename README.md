@@ -1,118 +1,101 @@
 # mre.to
 
-A personal link shortener. `mre.to/<slug>` redirects to wherever you point it,
-and `mre.to/` itself goes to michaelren.dev (changeable). Links are managed at
-`mre.to/admin`.
+A personal website and link shortener:
 
-## What it does
+| Address | What it shows |
+| --- | --- |
+| `mre.to` | The home page, with a description and projects. |
+| `mre.to/<address>` | Opens a short link. |
+| `mre.to/admin` | Where the links are managed. |
 
-- **Short links**: any slug except `admin/…` and `robots.txt`, including nested
-  ones like `talks/2026`. Case doesn't matter, and a blank slug gets a random
-  5-character one.
-- **Fast redirects**: one Redis lookup, then a `302`. Click counting runs after
-  the redirect is already sent.
-- **Query params pass through**: `mre.to/in?utm_source=x` adds `utm_source=x` to
-  the destination. `?code=` is the exception: it tags where a link was shared
-  (e.g. `?code=poster`) and shows up as a source in the stats.
-- **Previews**: by default, iMessage, Slack and other apps follow the redirect
-  and show the destination's own preview. A link can override any of the title,
-  description and image (or hide the image); fields left blank keep the
-  destination's own, read from its page and cached for 6 hours.
-- **Password-protected links**: visitors enter a password before they're sent
-  on. Neither the page nor the preview reveals the destination.
-- **Expiry**: after the set time, a link shows "This link has expired".
-- **Stats** per link: total clicks, clicks per day, sources, referrers,
-  countries and UTM campaigns. Each click gets one source: your `?code=` tag,
-  else `utm_source` (or `ref`/`source`/`via`), else the referrer by name
-  ("Google search", "LinkedIn", "Gmail"…), else the in-app browser (Instagram,
-  Facebook, TikTok…), else "Direct". Bots and preview crawlers aren't counted.
-  Clicks can optionally go to Google Analytics 4 as well.
-- **Nothing is indexed**: every response carries `X-Robots-Tag: noindex`.
-  Crawlers can still fetch links, since previews need that.
-- **Admin sign-in**: a password plus, optionally, a 6-digit code from an
-  authenticator app (TOTP). Sessions use a signed HttpOnly cookie scoped to
-  `/admin`, sign-in is rate limited, and every change is checked for same
-  origin. Each code works only once.
+## Change the home page
 
-## How it's built
+The description is in `web/src/home_page.tsx`, and the page's title and data for
+search engines are in `web/index.html`.
 
-```
-api/index.js        Vercel Function; every path is rewritten here (vercel.json)
-src/app.js          routes /admin… to admin.js, everything else to visit.js
-src/visit.js        redirects, password prompt, expiry, crawler previews
-src/admin.js        admin JSON API (/admin/api/…)
-src/store.js        links and stats in Redis
-src/analytics.js    click recording + optional GA4 Measurement Protocol
-src/meta.js         reads a destination's preview tags and image sizes
-admin/              admin page: React + HeroUI, built by Vite
-admin/public/       admin page icons (same as michaelren.dev)
-```
+To add a project:
 
-The redirect function has no framework, and `@vercel/functions` is its only
-runtime dependency. Data lives in Upstash Redis through its REST API. The
-function is pinned to `syd1`, so put the database in Sydney too and each lookup
-is a few milliseconds.
+1. Put an image for light mode and one for dark mode in
+   `web/public/assets/projects`, each 1056 x 1024 pixels.
+2. Add the project to `web/src/projects.ts`.
 
-The admin page is a React app using HeroUI v3 components. `npm run build`
-builds it into `public/admin/`, which Vercel serves as static files; Vercel
-runs the build on every deploy.
+## Short links
 
-**Cost**: free at personal scale. Vercel Hobby includes 1M function invocations
-a month. Upstash's free tier covers 500K commands a month, and a click uses
-about 2 requests (1 lookup + 1 stats write).
+An address can have several parts, such as `talks/2026`, and its case does not
+matter. An empty address gets five random characters.
 
-## Deploy
+| Option | What it does |
+| --- | --- |
+| Share codes | Names the places where a link is shared. `mre.to/in?code=poster` opens the same page as `mre.to/in`, and is counted as `poster`. A code works without being saved. |
+| UTM links | Copies the link with `utm_source` and other UTM tags. |
+| Custom preview | Replaces the title, description or image that chat apps show. The destination fills in the rest. |
+| Expiry | Shows "This link has expired" from a date and time on. |
+| Password | Asks visitors for a password, and keeps the destination out of the preview. |
 
-1. Push this repo to GitHub and import it into Vercel as a new project. The
-   framework preset should be **Other**.
-2. In the project, go to **Storage**, add **Upstash for Redis**, pick the
-   **Sydney (ap-southeast-2)** region, and connect it. This sets
-   `KV_REST_API_URL` and `KV_REST_API_TOKEN`.
-3. Add these environment variables:
-   - `ADMIN_PASSWORD`: your admin password.
-   - `SESSION_SECRET`: a random string. Generate one with
-     `openssl rand -base64 32`.
-   - Recommended: `ADMIN_TOTP_SECRET`. Run `npm run totp-setup`, add the key it
-     prints to your authenticator app, and set the printed value here.
-   - Optional: `GA_MEASUREMENT_ID` and `GA_MEASUREMENT_PROTOCOL_API_SECRET`, the
-     same values the old shortener project used.
-4. Deploy, then check the deployment URL before moving the domain (see below).
-5. Move `mre.to` from the old project to this one under **Settings → Domains**.
+All parameters of a visit are passed on to the destination, except for `code`.
 
-### Check a deployment
+## Statistics
 
-```sh
-curl -sI https://<deployment>/            # 302 → https://michaelren.dev/
-curl -sI https://<deployment>/nope        # 404, x-robots-tag: noindex
-open https://<deployment>/admin           # sign in, add a link, click it
-```
+Every opened link and view of the home page is sent to the
+[telemetry service](https://telemetry.mre.to) after the visitor has the
+response. The site works the same when the service cannot be reached.
+
+| Item | Sent for |
+| --- | --- |
+| `link.opened` | A person who opened a link, or unlocked one with a password. |
+| `page.viewed` | A view of the home page, with the tag `path`. |
+
+Both have these tags, if they are known:
+
+| Tag | Value |
+| --- | --- |
+| `link` | The link's address, such as `talks/2026`. |
+| `source` | The first of these: the share code, `utm_source` or a similar parameter, the name of the referrer, the app whose browser was used, the ad platform of a click ID, or `Direct`. |
+| `code` | The share code. |
+| `medium`, `campaign`, `term`, `content` | The UTM tags. |
+| `referrer` | The site that the visitor came from. |
+| `country` | The visitor's country. |
+
+To see one link in the telemetry service, filter by its tag, such as
+`link:talks/2026`, and group by another tag.
 
 ## Develop
 
 ```sh
 npm install
-npm run dev    # open localhost:5173/admin/ (live reload)
+npm run dev
 npm test
+npm run build
 ```
 
-`npm run dev` runs two servers: the link server on `localhost:3000`, and Vite
-on `localhost:5173`, which serves the admin page with live reload and passes
-everything else to the link server. Locally, **Sign in** needs no password and
-links are kept in memory. Set `DEV_REQUIRE_PASSWORD=1` to test the real
-sign-in. To use the real database, run
-`node --env-file=.env.local dev/server.js` in place of the link server.
+`npm run dev` serves the whole site on `http://localhost:5173`. The admin
+password is `dev`, and links are kept in memory. Settings in `.env.local`
+replace the ones for development.
 
-## Environment
+| Folder | Contents |
+| --- | --- |
+| `api` | The Vercel function, which answers everything that is not a file. |
+| `server` | The code of the function. |
+| `web` | The home page and the admin page. |
+| `dev` | Runs the function in Vite. |
 
-- `ADMIN_PASSWORD`: required. Changing it signs out every session.
-- `SESSION_SECRET`: required. Signs session cookies.
-- `ADMIN_TOTP_SECRET`: optional. When set, sign-in also needs a code from your
-  authenticator app. Generate it with `npm run totp-setup`.
-- `KV_REST_API_URL`, `KV_REST_API_TOKEN`: set by the Upstash integration.
-  `UPSTASH_REDIS_REST_*` also works.
-- `ROOT_URL`: where `mre.to/` goes before it's changed in the admin page.
-  Defaults to `https://michaelren.dev/`.
-- `STATS_TIMEZONE`: time zone for the daily click counts. Defaults to
-  `Australia/Melbourne`.
-- `GA_MEASUREMENT_ID`, `GA_MEASUREMENT_PROTOCOL_API_SECRET`: optional. Sends a
-  `shortlink_click` event to GA4 for each click.
+## Deploy
+
+Vercel deploys the `main` branch. For a new Vercel project:
+
+1. Import the repository.
+2. Under **Storage**, add **Upstash for Redis** in Sydney, where the function
+   runs. This sets the address and token of the database.
+3. Add the other settings.
+
+## Settings
+
+These are environment variables:
+
+| Name | Value |
+| --- | --- |
+| `ADMIN_PASSWORD` | The password of the admin page. Changing it logs out every browser. |
+| `SESSION_SECRET` | Signs the session cookies. Create one with `openssl rand -base64 32`. |
+| `ADMIN_TOTP_SECRET` | Optional. Asks for a code of an authenticator app. Create one with `npm run create-totp-secret`. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | The Redis database. |
+| `TELEMETRY_URL`, `TELEMETRY_KEY` | Optional. The address of the telemetry service, and a service key of its project for this site. |

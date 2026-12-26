@@ -1,0 +1,13 @@
+@import "tailwindcss" source(".");
+@import "@heroui/styles";
+@import "../theme.css";
+
+/* HeroUI's own highlight is almost the colour of the skeleton. */
+.skeleton--shimmer::after {
+  --tw-gradient-via: color-mix(in oklab, var(--foreground) 11%, transparent);
+}
+
+/* A copied link is one long word. */
+.toast__title {
+  overflow-wrap: anywhere;
+}

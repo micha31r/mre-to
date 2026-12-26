@@ -1,6 +1,0 @@
-/* Stylesheet for the server-rendered visitor pages (password prompt, not
-   found, expired), built to a fixed name: /admin/assets/pages.css. They use
-   HeroUI's own classes, so they match the admin sign-in card. */
-@import "tailwindcss";
-@import "@heroui/styles";
-@source "../../src/pages.js";

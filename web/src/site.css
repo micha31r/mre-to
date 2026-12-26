@@ -1,0 +1,19 @@
+/* The home page and the pages in server/pages.ts, with only the parts of HeroUI that
+   they use. */
+@layer theme, base, components, utilities;
+
+@import "tailwindcss" source(none);
+@import "@heroui/styles/base" layer(base);
+@import "@heroui/styles/components/button.css" layer(components);
+@import "@heroui/styles/components/card.css" layer(components);
+@import "@heroui/styles/components/input.css" layer(components);
+@import "@heroui/styles/components/label.css" layer(components);
+@import "@heroui/styles/components/textfield.css" layer(components);
+@import "@heroui/styles/themes/default" layer(theme);
+@import "@heroui/styles/utilities";
+@import "@heroui/styles/variants";
+@import "./theme.css";
+
+@source "../index.html";
+@source "./home_page.tsx";
+@source "../../server/pages.ts";
