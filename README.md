@@ -38,8 +38,8 @@ For a new Vercel project:
 
 1. Import the repository. Keep **Enable access to System Environment Variables**
    on, because the build reads the project's own address from them.
-2. Set `HOME_URL` of the shortener to the project's address, such as
-   `https://mre-to.vercel.app/`, and redeploy the shortener.
+2. Set `HOME_URL` of the shortener to the project's `https://….vercel.app`
+   address, and redeploy the shortener.
 
 Redeploy this project after changing its domain, so that the addresses of the
 pictures and fonts are right.
