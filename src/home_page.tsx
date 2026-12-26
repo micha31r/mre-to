@@ -46,13 +46,13 @@ export function HomePage() {
 function ProjectCard({ title, text, link, Preview }: (typeof PROJECTS)[number]) {
   return (
     <a
-      className="flex flex-col gap-5 rounded-3xl bg-default/80 p-4 text-lg tracking-tight
+      className="flex flex-col gap-4 rounded-3xl bg-default/80 p-4 text-lg tracking-tight
         outline-none transition-colors hover:bg-default focus-visible:ring-2
         focus-visible:ring-focus dark:bg-surface dark:hover:bg-surface-secondary"
       href={link}
     >
       <Preview />
-      <div className="px-2 pb-2">
+      <div className="px-2">
         <h3 className="font-medium">{title}</h3>
         <p className="text-balance text-muted">{text}</p>
       </div>
@@ -68,7 +68,7 @@ function SmallProjects() {
         I prototype quickly, test what works and drop what doesn’t. Some of the older ideas were
         pretty bad.
       </p>
-      <details className="group pt-8">
+      <details className="group pt-6">
         <summary
           className="w-max cursor-pointer list-none rounded-full bg-default px-5 py-2.5
             font-medium outline-none transition-colors hover:bg-separator focus-visible:ring-2
@@ -81,7 +81,7 @@ function SmallProjects() {
           {SMALL_PROJECTS.map(({ title, year, text, link }) => (
             <li key={title}>
               <a
-                className="block rounded-2xl bg-default/80 p-5 text-base tracking-tight
+                className="block rounded-2xl bg-default/80 px-6 py-4.5 text-base tracking-tight
                   outline-none transition-colors hover:bg-default focus-visible:ring-2
                   focus-visible:ring-focus dark:bg-surface dark:hover:bg-surface-secondary"
                 href={link}
