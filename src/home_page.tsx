@@ -24,16 +24,15 @@ export function HomePage() {
       <h1 className="sr-only">Michael Ren</h1>
       <div className={`flex flex-col gap-[1.25em] ${TEXT_STYLE}`}>
         <p>
-          Michael is a software engineer based in Melbourne, currently working at Microsoft.
+          I’m Michael, a software engineer based in Melbourne, currently working at Microsoft.
         </p>
         <p>
-          He moved to Australia from New&nbsp;Zealand in 2023 and graduated from the University of
-          Melbourne with a degree in Computer&nbsp;Science. While there, he was president of
-          DSCubed, its data science society.
+          I moved to Australia from New&nbsp;Zealand in 2023 and graduated from the University of
+          Melbourne with a degree in Computer&nbsp;Science.
         </p>
         <p>
-          Michael loves experimenting with new ideas and building for the people around him. He’s
-          interested in agents, cloud, and graphic and interface design.
+          I love experimenting with new ideas and building for the people around me. I’m interested
+          in agents, cloud, and graphic and interface design.
         </p>
       </div>
       {PROJECTS.map((project) => (
@@ -75,7 +74,7 @@ function SmallProjects() {
   return (
     <section className="pt-16 sm:pt-24">
       <p className={TEXT_STYLE}>
-        All three are live and open source, so anyone can try them or run their own.
+        All three are live and open source, so you can try them or run your own.
       </p>
       <details className="group pt-8">
         <summary

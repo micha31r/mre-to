@@ -4,21 +4,21 @@ import { ShortenerPreview, TelemetryPreview, YapPreview } from "./project_previe
 // Each one is a paragraph of the story, with the name as a link in the middle.
 export const PROJECTS = [
   {
-    before: "Lately he types less and talks more. He built ",
+    before: "Lately I type less and talk more. I built ",
     name: "Yap",
-    after: ", which turns speech into clean text in any app on his Mac and iPhone.",
+    after: ", which turns speech into clean text in any app on my Mac and iPhone.",
     link: "https://yap.mre.to",
     Preview: YapPreview,
   },
   {
-    before: "To see whether people use what he makes, he built ",
+    before: "To see whether people use what I make, I built ",
     name: "Telemetry",
-    after: ". It keeps the visits, sales, logs and measurements of all his apps in one place.",
+    after: ". It keeps the visits, sales, logs and measurements of all my apps in one place.",
     link: "https://telemetry.mre.to",
     Preview: TelemetryPreview,
   },
   {
-    before: "And to see how they found it, he built ",
+    before: "And to see how they found it, I built ",
     name: "Shortener",
     after: ", with a short link for every post, poster and email.",
     link: "https://shortener.mre.to",
@@ -48,19 +48,7 @@ export const SMALL_PROJECTS = [
   {
     name: "Core",
     year: 2026,
-    text: "The accounts, encryption and look that his web apps share.",
+    text: "The accounts, encryption and look that my web apps share.",
     link: "https://github.com/micha31r/mre-core",
-  },
-  {
-    name: "Tile",
-    year: 2025,
-    text: "Four goals a day, and friends who keep you going.",
-    link: "https://github.com/micha31r/Tile",
-  },
-  {
-    name: "Attendance",
-    year: 2025,
-    text: "One link that records who came to a meeting.",
-    link: "https://attendance.dscubed.org.au",
   },
 ];
